@@ -7,6 +7,7 @@
 import os
 import re
 import datetime
+import urllib.parse
 from typing import List, Dict, Tuple
 from collections import defaultdict
 
@@ -89,7 +90,13 @@ def replace_path_simple(playlist_path: str, new_path: str) -> None:
     """
     directory, filename_wo_ext = get_file_path_and_filename_wo_ext(playlist_path)
     output_filename = f"{filename_wo_ext}_siedited.xspf"
-    output_path = os.path.join(directory, "playlists_edited", output_filename)
+
+    # Определяем корень проекта
+    current_file_dir = os.path.dirname(os.path.abspath(__file__))
+    playlists_edited_dir = os.path.join(current_file_dir, "playlists_edited")
+
+    # Создаем путь для сохранения
+    output_path = os.path.join(playlists_edited_dir, output_filename)
 
     # Создаем директорию если её нет
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
@@ -104,7 +111,17 @@ def replace_path_simple(playlist_path: str, new_path: str) -> None:
             # Находим последний слэш
             if '/' in full_path:
                 filename = full_path.split('/')[-1]
-                return f'<location>file:///{new_path}/{filename}</location>'
+
+                # URL-кодируем new_path и filename
+                # Нормализуем new_path (заменяем \ на /)
+                normalized_new_path = new_path.replace('\\', '/')
+                # URL-кодируем обе части отдельно
+                encoded_path = urllib.parse.quote(normalized_new_path, safe='/:')
+
+                # Собираем полный путь
+                full_url = f"{encoded_path}/{filename}"
+
+                return f'<location>file:///{full_url}</location>'
             return match.group(0)
 
         # Заменяем все location теги
@@ -130,7 +147,13 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
     """
     directory, filename_wo_ext = get_file_path_and_filename_wo_ext(playlist_path)
     output_filename = f"{filename_wo_ext}_smedited.xspf"
-    output_path = os.path.join(directory, "playlists_edited", output_filename)
+
+    # Определяем корень проекта
+    current_file_dir = os.path.dirname(os.path.abspath(__file__))
+    playlists_edited_dir = os.path.join(current_file_dir, "playlists_edited")
+
+    # Создаем путь для сохранения
+    output_path = os.path.join(playlists_edited_dir, output_filename)
 
     # Создаем директорию если её нет
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
@@ -167,6 +190,10 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
 
                 # Берем первый найденный путь
                 new_path = found_paths[0]
+                # Заменяем обратные слэши на прямые
+                new_path = new_path.replace('\\', '/')
+                # Добавляем вместо пробелов %20
+                new_path = urllib.parse.quote(new_path, safe='/:')
                 return f'<location>file:///{new_path}</location>'
             else:
                 # Файл не найден
