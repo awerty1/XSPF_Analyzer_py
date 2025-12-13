@@ -44,7 +44,7 @@ xspf_playlist_tool/
 
 
 #TODO
-1. Баг разницы если файлов 0(5 режим)
+1. Баг разницы если файлов 0(5 режим) +
 Вы выбрали пункт 5 - "создание нового файла с различиями".
 Создание плейлиста из разницы завершено.
 Новый плейлист: playlists/diff_playlist.xspf
@@ -56,7 +56,13 @@ broken_links\broken_links.txt (1)
 4. Если неправильно указать путь в NEW_PATH = "Q:\Films\FF\NEW\ (слеши в другую сторону)
 5. В 1ом пункте нужна статистика и count
 6. Во 2ом пункте папка не playlist_edited, а playlists/playlist_edited
-7. Не ставит %20 если в названии папки есть пробел /text example/
+7. Не ставит %20 если в названии папки есть пробел /text example/ +
 8. В 3ем пункте не находит файл, т.к. в названии остается символ "#39;s"
 9. В 3ем пункте находит одинаковые файлы в files_not_found.txt
-10. playlists_edited сохраняются в playlist/playlists_edited
+10. playlists_edited сохраняются в playlist/playlists_edited +
+11. Вы выбрали пункт 4 - "проверка 2х файлов на различия".
+Сравнение завершено.
+Файл с различиями: broken_links\xspf_diff.txt
+Файлов только в playlist2.xspf: 0
+Файлов только в playlist.xspf: 0
+12. 

@@ -308,6 +308,11 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
                         path = path[dot_idx + 1:].strip()
                 file_paths.append(path)
 
+        if not file_paths:
+            print(f"⚠️  Нет различий для создания нового плейлиста.")
+            print(f"Файл \"{output_playlist_path}\" не будет создан.")
+            return
+
         # Создаем новый XSPF файл
         with open(output_playlist_path, 'w', encoding='utf-8') as xspf_file:
             write_xspf_header(xspf_file)
