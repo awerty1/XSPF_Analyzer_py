@@ -1,0 +1,61 @@
+# Description
+Program to help with repairs playlists format XSPF.
+
+# Functions
+1. 🧐📂 Analysis for broken paths. The program helps identify any broken paths within the XSPF playlist. 
+This can be useful for finding and fixing paths that are no longer valid or accessible.
+2. 🔄📂 Simple replacing paths(!There are no other folders in the folder!). It allows you to replace paths within the 
+playlist to a specific directory in which all files without sub folders are located. This is handy if you want to fix broken paths ones.
+3. 🔄📂 Smart replacing paths(!There are other folders in the folder!). Performs intelligent path replacement. 
+It scans all sub folders within a specified folder and searches for file names. 
+If a matching file name is found, it updates the file path in the corresponding XSPF file. 
+If file names are repeated, records information about this.
+4. 📃🔍 Checking 2 files XSPF for difference. The program can compare two XSPF files and highlight the differences between them. 
+This feature helps you identify any additions, removals, or modifications made between the two versions.
+5. 📂➕💾 Create a new file with new files by difference. 
+It offers the ability to create a new XSPF file that contains the files present in one version but not in another. 
+This feature helps you keep your playlist up to date by adding any new files that might have been added since the last update.
+
+# Realisation/examples
+1. For "analysis for broken paths" will created `broken_link.txt` file with report.
+2. For "simple replacing paths" will create new one with added `_siedited` text in name of file `.xspf`.
+3. For "smart replacing paths" will create new one with added `_smedited` text in name of file `.xspf`. 
+Also, will be created `file_not_found.txt`. 
+Information about duplicate files is written to the file `file_not_found.txt`.
+4. For "checking 2 files XSPF for difference" will create `xspf_diff.txt` file with report.
+5. For "create a new file with new files by difference" will create `diff_playlist.xspf` playlist.
+
+
+# Project structure
+```chatinput
+xspf_playlist_tool/
+│
+├── config.py              # Конфигурация проекта
+├── main.py                # Основной файл запуска
+├── playlist_analyzer.py   # Основная логика работы с плейлистами
+├── utils.py               # Вспомогательные функции
+│
+├── playlists_edited/      # Папка для отредактированных плейлистов (создастся автоматически)
+├── broken_links/          # Папка для отчетов (создастся автоматически)
+│
+├── requirements.txt       # Зависимости Python
+└── README.md              # Описание проекта
+```
+
+
+#TODO
+1. Баг разщницы если файлов 0(5 режим)
+Вы выбрали пункт 5 - "создание нового файла с различиями".
+Создание плейлиста из разницы завершено.
+Новый плейлист: playlists/diff_playlist.xspf
+Добавлено треков: 0
+2. Файл xspf_diff.txt создается только после выхода из программы
+broken_links\broken_links.txt (1)
+Новый плейлист: playlists\playlists_edited\playlist_siedited.xspf (3)
+3. Не работает сравнение 2х плейлистов(4), хотя там разные размеры файлов
+4. Если неправильно указать путь в NEW_PATH = "Q:\Films\FF\NEW\ (слеши в другую сторону)
+5. В 1ом пункте нужна статистика и count
+6. Во 2ом пункте папка не playlist_edited, а playlists/playlist_edited
+7. Не ставит %20 если в названии папки есть пробел /text example/
+8. В 3ем пункте не находит файл, т.к. в названии остается символ "#39;s"
+9. В 3ем пункте находит одинаковые файлы в files_not_found.txt

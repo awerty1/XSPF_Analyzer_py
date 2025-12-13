@@ -1,0 +1,307 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Основные функции для анализа и редактирования XSPF плейлистов.
+"""
+
+import os
+import re
+import datetime
+from typing import List, Dict, Tuple
+from collections import defaultdict
+
+from config import *
+from utils import *
+
+
+def analyze_playlist(playlist_path: str) -> None:
+    """
+    Анализ сломанных путей до файла.
+    Создает отчет в broken_links.txt.
+    """
+    playlist_paths = read_playlist(playlist_path)
+
+    if not playlist_paths:
+        print(f"Не удалось прочитать пути из плейлиста: {playlist_path}")
+        return
+
+    # Находим максимальную и минимальную длину путей
+    max_length = max(len(path.path_to_file) for path in playlist_paths)
+    min_length = min(len(path.path_to_file) for path in playlist_paths)
+
+    # Дополнительные символы для форматирования
+    EXTRA_CHARACTERS = 18
+    len_with_eighteen_max = max_length + EXTRA_CHARACTERS
+    len_without_eighteen_max = max_length
+    len_with_eighteen_min = min_length // 2 + EXTRA_CHARACTERS
+
+    # Генерируем разделители
+    separator_equals_max = generate_multiplied_separator_line("=", len_with_eighteen_max)
+    separator_equals_min = generate_multiplied_separator_line("=", len_without_eighteen_max)
+    separator_hash = generate_multiplied_separator_line("#", len_with_eighteen_min)
+
+    playlist_filename = get_filename(playlist_path)
+
+    # Открываем файл для записи отчета
+    with open(SAVED_FILE_PATH, 'w', encoding='utf-8') as output_file:
+        # Заголовок отчета
+        output_file.write(f"{separator_equals_min}\n\n")
+        output_file.write(f"{separator_hash} Сломанные ссылки в файле \"{playlist_filename}\": {separator_hash}\n")
+
+        # Проверяем сломанные ссылки
+        broken_links = []
+        for link in playlist_paths:
+            if not os.path.exists(link.path_to_file):
+                broken_links.append(link.path_to_file)
+                output_file.write(f"{link.path_to_file}\n")
+
+        output_file.write(f"\n{separator_equals_min}\n\n")
+        output_file.write(f"{separator_hash} Рабочие ссылки в файле \"{playlist_filename}\": {separator_hash}\n")
+
+        # Записываем рабочие ссылки
+        working_links = []
+        for link in playlist_paths:
+            if os.path.exists(link.path_to_file):
+                working_links.append(link.path_to_file)
+                output_file.write(f"{link.path_to_file}\n")
+
+        output_file.write(f"\n{separator_equals_min}\n\n")
+
+    # Вывод в консоль
+    print(f"{separator_equals_max}\n")
+    print(f"{separator_hash} Сломанные ссылки в файле \"{playlist_filename}\": {separator_hash}")
+    for link in broken_links:
+        print(f"Сломанная ссылка: {link}")
+
+    print(f"\n{separator_equals_max}\n")
+    print(f"{separator_hash} Рабочие ссылки в файле \"{playlist_filename}\": {separator_hash}")
+    for link in working_links:
+        print(f"Рабочая ссылка: {link}")
+
+    print(f"\n{separator_equals_max}\n")
+    print(f"Анализ завершен. Отчет сохранен в: {SAVED_FILE_PATH}")
+
+
+def replace_path_simple(playlist_path: str, new_path: str) -> None:
+    """
+    Простая замена путей до файла.
+    Создает новый плейлист с суффиксом _siedited.xspf.
+    """
+    directory, filename_wo_ext = get_file_path_and_filename_wo_ext(playlist_path)
+    output_filename = f"{filename_wo_ext}_siedited.xspf"
+    output_path = os.path.join(directory, "playlists_edited", output_filename)
+
+    # Создаем директорию если её нет
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+
+    try:
+        with open(playlist_path, 'r', encoding='utf-8') as input_file:
+            content = input_file.read()
+
+        # Регулярное выражение для поиска и замены путей
+        def replace_location(match):
+            full_path = match.group(1)
+            # Находим последний слэш
+            if '/' in full_path:
+                filename = full_path.split('/')[-1]
+                return f'<location>file:///{new_path}/{filename}</location>'
+            return match.group(0)
+
+        # Заменяем все location теги
+        pattern = r'<location[^>]*>(.*?)</location>'
+        new_content = re.sub(pattern, replace_location, content, flags=re.IGNORECASE | re.DOTALL)
+
+        # Сохраняем новый файл
+        with open(output_path, 'w', encoding='utf-8') as output_file:
+            output_file.write(new_content)
+
+        print(f"Простая замена ссылок завершена.")
+        print(f"Новый плейлист: {output_path}")
+        print(f"Новый путь: {new_path}")
+
+    except Exception as e:
+        print(f"Ошибка при простой замене путей: {e}")
+
+
+def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: str) -> None:
+    """
+    Умная замена путей до файла.
+    Ищет файлы по имени в указанной директории и поддиректориях.
+    """
+    directory, filename_wo_ext = get_file_path_and_filename_wo_ext(playlist_path)
+    output_filename = f"{filename_wo_ext}_smedited.xspf"
+    output_path = os.path.join(directory, "playlists_edited", output_filename)
+
+    # Создаем директорию если её нет
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+
+    try:
+        # Читаем исходный плейлист
+        with open(playlist_path, 'r', encoding='utf-8') as file:
+            content = file.read()
+
+        # Словари для хранения информации
+        found_files = defaultdict(list)  # файл -> список путей
+        not_found_files = []
+
+        # Функция для замены location
+        def replace_location_smart(match):
+            location_tag = match.group(0)
+            file_path = match.group(1)
+
+            # Извлекаем имя файла
+            if '/' in file_path:
+                file_name = file_path.split('/')[-1]
+            else:
+                file_name = file_path
+
+            # Очищаем имя файла от URL-encoding
+            file_name = clean_file_path(file_name)
+
+            # Ищем файл в директории
+            found_paths = find_file_in_directory(file_name, directory_path)
+
+            if found_paths:
+                # Добавляем в список найденных
+                found_files[file_name].extend(found_paths)
+
+                # Берем первый найденный путь
+                new_path = found_paths[0]
+                return f'<location>file:///{new_path}</location>'
+            else:
+                # Файл не найден
+                not_found_files.append(f"{directory_path}/{file_name}")
+                return location_tag  # Оставляем оригинальный путь
+
+        # Заменяем все location теги
+        pattern = r'<location[^>]*>(.*?)</location>'
+        new_content = re.sub(pattern, replace_location_smart, content,
+                             flags=re.IGNORECASE | re.DOTALL)
+
+        # Сохраняем новый плейлист
+        with open(output_path, 'w', encoding='utf-8') as output_file:
+            output_file.write(new_content)
+
+        # Записываем отчет о ненайденных файлах
+        with open(not_found_path, 'w', encoding='utf-8') as nf_file:
+            if not_found_files:
+                nf_file.write("Отсутствующие файлы:\n\n")
+                for nf_file_path in not_found_files:
+                    nf_file.write(f"{nf_file_path}\n")
+            else:
+                nf_file.write("Отсутствующих файлов не найдено!\n")
+
+            # Записываем информацию о дубликатах
+            has_duplicates = False
+            for file_name, paths in found_files.items():
+                if len(paths) > 1:
+                    if not has_duplicates:
+                        nf_file.write("\n")
+                        nf_file.write("Найдены дубликаты файлов:\n")
+                        has_duplicates = True
+
+                    nf_file.write(f"\nФайл \"{file_name}\" найден в:\n")
+                    for path in paths:
+                        nf_file.write(f"  {path}\n")
+
+            if not has_duplicates:
+                nf_file.write("\nДублирующихся файлов не найдено!\n")
+
+        print(f"Умная замена ссылок завершена.")
+        print(f"Новый плейлист: {output_path}")
+        print(f"Количество не найденных файлов: {len(not_found_files)}")
+        print(f"Отчет о ненайденных файлах: {not_found_path}")
+
+    except Exception as e:
+        print(f"Ошибка при умной замене путей: {e}")
+
+
+def checkin_xspf_diff(playlist_path1: str, playlist_path2: str, diff_output_path: str) -> None:
+    """
+    Проверка двух XSPF файлов на различия.
+    """
+    playlist1 = read_playlist(playlist_path1)
+    playlist2 = read_playlist(playlist_path2)
+
+    if not playlist1 or not playlist2:
+        print("Ошибка при чтении плейлистов.")
+        return
+
+    # Получаем пути в виде строк
+    paths1 = [p.path_to_file for p in playlist1]
+    paths2 = [p.path_to_file for p in playlist2]
+
+    # Находим различия
+    diff1 = [p for p in paths2 if p not in paths1]  # То, что есть во втором, но нет в первом
+    diff2 = [p for p in paths1 if p not in paths2]  # То, что есть в первом, но нет во втором
+
+    # Записываем различия в файл
+    with open(diff_output_path, 'w', encoding='utf-8') as diff_file:
+        playlist1_filename = get_filename(playlist_path1)
+        playlist2_filename = get_filename(playlist_path2)
+
+        diff_file.write(f"Разница между файлами {playlist1_filename} и {playlist2_filename}:\n\n")
+
+        # Файлы, которые есть во втором, но нет в первом
+        diff_file.write(f"{playlist2_filename}:\n")
+        for i, path in enumerate(diff1, 1):
+            diff_file.write(f"{i}. {path}\n")
+
+        diff_file.write(f"\n{playlist1_filename}:\n")
+        for i, path in enumerate(diff2, 1):
+            diff_file.write(f"{i}. {path}\n")
+
+    print(f"Сравнение завершено.")
+    print(f"Файл с различиями: {diff_output_path}")
+    print(f"Файлов только в {playlist2_filename}: {len(diff1)}")
+    print(f"Файлов только в {playlist1_filename}: {len(diff2)}")
+
+
+def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) -> None:
+    """
+    Создание нового XSPF файла с файлами из diff файла.
+    """
+    try:
+        with open(diff_file_path, 'r', encoding='utf-8') as diff_file:
+            lines = diff_file.readlines()
+
+        # Извлекаем пути к файлам (строки содержащие "file:///")
+        file_paths = []
+        for line in lines:
+            if 'file:///' in line:
+                # Извлекаем путь после "file:///"
+                start_idx = line.find('file:///') + 8
+                # Берем до конца строки или до следующего символа, который не является частью пути
+                path = line[start_idx:].strip()
+                # Убираем нумерацию если есть
+                if path.startswith(('1.', '2.', '3.', '4.', '5.', '6.', '7.', '8.', '9.', '0.')):
+                    # Находим первую точку и пробел
+                    dot_idx = path.find('.')
+                    if dot_idx != -1:
+                        path = path[dot_idx + 1:].strip()
+                file_paths.append(path)
+
+        # Создаем новый XSPF файл
+        with open(output_playlist_path, 'w', encoding='utf-8') as xspf_file:
+            write_xspf_header(xspf_file)
+
+            for i, file_path in enumerate(file_paths):
+                write_xspf_track(xspf_file, i, file_path)
+
+            write_xspf_footer(xspf_file, len(file_paths))
+
+        print(f"Создание плейлиста из разницы завершено.")
+        print(f"Новый плейлист: {output_playlist_path}")
+        print(f"Добавлено треков: {len(file_paths)}")
+
+    except Exception as e:
+        print(f"Ошибка при создании плейлиста из разницы: {e}")
+
+
+def goodbye_msg(message: str) -> None:
+    """Вывод прощального сообщения с текущей датой и временем."""
+    current_time = datetime.datetime.now()
+    formatted_time = current_time.strftime("%Y-%m-%d %H:%M:%S")
+
+    print(f"\n{message}")
+    print(f"Дата и время: {formatted_time}")

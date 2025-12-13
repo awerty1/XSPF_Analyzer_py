@@ -1,0 +1,5 @@
+# .gitattributes
+*.py text eol=lf
+*.txt text eol=lf
+*.md text eol=lf
+*.xspf text eol=lf
