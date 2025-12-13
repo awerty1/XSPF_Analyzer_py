@@ -64,10 +64,18 @@ def read_playlist(playlist_path: str) -> List[PlaylistPath]:
 
 def clean_file_path(path: str) -> str:
     """Очистить путь от URL-encoded символов."""
-    # Заменяем %20 на пробелы и другие распространенные URL-encoded символы
-    cleaned = path.replace('%20', ' ')
-    cleaned = cleaned.replace('%5B', '[').replace('%5D', ']')
-    cleaned = cleaned.replace('%28', '(').replace('%29', ')')
+    import html
+    import urllib.parse
+
+    # Декодируем HTML entities (&#39; -> ', &amp; -> &)
+    cleaned = html.unescape(path)
+
+    # Декодируем ВСЕ URL-encoded символы через urllib.parse.unquote
+    cleaned = urllib.parse.unquote(cleaned)
+
+    # Нормализуем слэши для Windows
+    cleaned = cleaned.replace('\\', '/')
+
     return cleaned
 
 
