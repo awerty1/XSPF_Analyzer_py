@@ -315,7 +315,6 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
             content = diff_file.read()
 
         # Ищем все строки с file:///
-        import re
         # Регулярное выражение для поиска путей после file:///
         pattern = r'file:///(.+?)(?:\n|$)'
         matches = re.findall(pattern, content)

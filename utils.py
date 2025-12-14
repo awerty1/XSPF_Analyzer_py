@@ -6,6 +6,8 @@
 
 import os
 import re
+import html
+import urllib.parse
 from typing import Tuple, List
 from dataclasses import dataclass
 
@@ -64,8 +66,6 @@ def read_playlist(playlist_path: str) -> List[PlaylistPath]:
 
 def clean_file_path(path: str) -> str:
     """Очистить путь от URL-encoded символов."""
-    import html
-    import urllib.parse
 
     # Декодируем HTML entities (&#39; -> ', &amp; -> &)
     cleaned = html.unescape(path)

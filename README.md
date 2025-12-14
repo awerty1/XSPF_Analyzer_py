@@ -49,7 +49,7 @@ xspf_playlist_tool/
 Создание плейлиста из разницы завершено.
 Новый плейлист: playlists/diff_playlist.xspf
 Добавлено треков: 0
-2. Файл xspf_diff.txt создается только после выхода из программы
+2. Файл xspf_diff.txt создается только после выхода из программы +
 broken_links\broken_links.txt (1)
 Новый плейлист: playlists\playlists_edited\playlist_siedited.xspf (3)
 3. Не работает сравнение 2х плейлистов(4), хотя там разные размеры файлов +
