@@ -246,12 +246,13 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
 def checkin_xspf_diff(playlist_path1: str, playlist_path2: str, diff_output_path: str) -> None:
     """
     Проверка двух XSPF файлов на различия.
+    Создает diff файл в формате .txt для create_new_file_with_diff.
     """
     playlist1 = read_playlist(playlist_path1)
     playlist2 = read_playlist(playlist_path2)
 
     if not playlist1 or not playlist2:
-        print("Ошибка при чтении плейлистов.")
+        print("❌ Ошибка при чтении плейлистов.")
         return
 
     # Получаем пути в виде строк
@@ -262,26 +263,41 @@ def checkin_xspf_diff(playlist_path1: str, playlist_path2: str, diff_output_path
     diff1 = [p for p in paths2 if p not in paths1]  # То, что есть во втором, но нет в первом
     diff2 = [p for p in paths1 if p not in paths2]  # То, что есть в первом, но нет во втором
 
-    # Записываем различия в файл
+    # Записываем ВСЕ различия в один список с префиксом
+    all_diffs = []
+    if diff1:
+        all_diffs.extend(diff1)  # Файлы из второго плейлиста
+    if diff2:
+        all_diffs.extend(diff2)  # Файлы из первого плейлиста
+
     with open(diff_output_path, 'w', encoding='utf-8') as diff_file:
         playlist1_filename = get_filename(playlist_path1)
         playlist2_filename = get_filename(playlist_path2)
 
-        diff_file.write(f"Разница между файлами {playlist1_filename} и {playlist2_filename}:\n\n")
+        diff_file.write(f"Разница между {playlist1_filename} и {playlist2_filename}:\n\n")
 
-        # Файлы, которые есть во втором, но нет в первом
-        diff_file.write(f"{playlist2_filename}:\n")
-        for i, path in enumerate(diff1, 1):
-            diff_file.write(f"{i}. {path}\n")
+        if not all_diffs:
+            diff_file.write("Плейлисты идентичны.\n")
+        else:
+            # Записываем ВСЕ различия подряд с file:///
+            for i, path in enumerate(all_diffs, 1):
+                diff_file.write(f"{i}. file:///{path}\n")
 
-        diff_file.write(f"\n{playlist1_filename}:\n")
-        for i, path in enumerate(diff2, 1):
-            diff_file.write(f"{i}. {path}\n")
+            # Дополнительная информация
+            diff_file.write(f"\n--- Статистика ---\n")
+            diff_file.write(f"Всего различий: {len(all_diffs)}\n")
+            diff_file.write(f"Уникальных в {playlist2_filename}: {len(diff1)}\n")
+            diff_file.write(f"Уникальных в {playlist1_filename}: {len(diff2)}\n")
 
-    print(f"Сравнение завершено.")
-    print(f"Файл с различиями: {diff_output_path}")
-    print(f"Файлов только в {playlist2_filename}: {len(diff1)}")
-    print(f"Файлов только в {playlist1_filename}: {len(diff2)}")
+    print(f"✅ Сравнение завершено.")
+    print(f"   Файл с различиями: {diff_output_path}")
+    print(f"   Всего различий: {len(all_diffs)}")
+    if diff1:
+        print(f"   Уникальных в {playlist2_filename}: {len(diff1)}")
+    if diff2:
+        print(f"   Уникальных в {playlist1_filename}: {len(diff2)}")
+    if not all_diffs:
+        print(f"   Плейлисты идентичны.")
 
 
 def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) -> None:
@@ -289,28 +305,50 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
     Создание нового XSPF файла с файлами из diff файла.
     """
     try:
-        with open(diff_file_path, 'r', encoding='utf-8') as diff_file:
-            lines = diff_file.readlines()
+        # Проверяем существует ли файл
+        if not os.path.exists(diff_file_path):
+            print(f"❌ Файл не найден: {diff_file_path}")
+            print(f"   Сначала выполните пункт 4 (сравнение плейлистов).")
+            return
 
-        # Извлекаем пути к файлам (строки содержащие "file:///")
+        with open(diff_file_path, 'r', encoding='utf-8') as diff_file:
+            content = diff_file.read()
+
+        # Ищем все строки с file:///
+        import re
+        # Регулярное выражение для поиска путей после file:///
+        pattern = r'file:///(.+?)(?:\n|$)'
+        matches = re.findall(pattern, content)
+
+        # Альтернативно: ищем строки с цифрами и точками
+        if not matches:
+            # Ищем строки типа "1. /path/to/file" или "23. C:\path"
+            pattern2 = r'\d+\.\s+(.+?)(?:\n|$)'
+            matches = re.findall(pattern2, content)
+
         file_paths = []
-        for line in lines:
-            if 'file:///' in line:
-                # Извлекаем путь после "file:///"
-                start_idx = line.find('file:///') + 8
-                # Берем до конца строки или до следующего символа, который не является частью пути
-                path = line[start_idx:].strip()
-                # Убираем нумерацию если есть
-                if path.startswith(('1.', '2.', '3.', '4.', '5.', '6.', '7.', '8.', '9.', '0.')):
-                    # Находим первую точку и пробел
+        for match in matches:
+            path = match.strip()
+            # Фильтруем не-пути
+            if path and not path.startswith(('Разница между', '--- Статистика', 'Уникальных', 'Всего')):
+                # Убираем возможные остатки нумерации
+                if path[0].isdigit() and '.' in path:
+                    # Еще раз убираем "1. " если осталось
                     dot_idx = path.find('.')
                     if dot_idx != -1:
                         path = path[dot_idx + 1:].strip()
                 file_paths.append(path)
 
         if not file_paths:
-            print(f"⚠️  Нет различий для создания нового плейлиста.")
-            print(f"Файл \"{output_playlist_path}\" не будет создан.")
+            print(f"⚠️  В файле различий не найдено путей к файлам.")
+            print(f"   Проверьте содержимое файла: {diff_file_path}")
+
+            # Покажем что в файле
+            with open(diff_file_path, 'r', encoding='utf-8') as f:
+                print(f"   Содержимое файла:")
+                for i, line in enumerate(f.readlines()[:10], 1):
+                    print(f"   {i}: {line.strip()}")
+
             return
 
         # Создаем новый XSPF файл
@@ -322,12 +360,14 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
 
             write_xspf_footer(xspf_file, len(file_paths))
 
-        print(f"Создание плейлиста из разницы завершено.")
-        print(f"Новый плейлист: {output_playlist_path}")
-        print(f"Добавлено треков: {len(file_paths)}")
+        print(f"✅ Создание плейлиста из разницы завершено.")
+        print(f"   Новый плейлист: {output_playlist_path}")
+        print(f"   Добавлено треков: {len(file_paths)}")
 
+    except FileNotFoundError:
+        print(f"❌ Файл не найден: {diff_file_path}")
     except Exception as e:
-        print(f"Ошибка при создании плейлиста из разницы: {e}")
+        print(f"❌ Ошибка при создании плейлиста из разницы: {e}")
 
 
 def goodbye_msg(message: str) -> None:
