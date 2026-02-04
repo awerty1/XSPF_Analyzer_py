@@ -46,7 +46,7 @@ def analyze_playlist(playlist_path: str) -> None:
     playlist_filename = get_filename(playlist_path)
 
     # Открываем файл для записи отчета
-    with open(SAVED_FILE_PATH, 'w', encoding='utf-8') as output_file:
+    with open(get_saved_file_path(), 'w', encoding='utf-8') as output_file:
         # Заголовок отчета
         output_file.write(f"{separator_equals_min}\n\n")
         output_file.write(f"{separator_hash} Сломанные ссылки в файле \"{playlist_filename}\": {separator_hash}\n")
@@ -84,7 +84,7 @@ def analyze_playlist(playlist_path: str) -> None:
         print(f"Рабочая ссылка: {link}")
 
     print(f"\n{separator_equals_max}\n")
-    print(f"Анализ завершен. Отчет сохранен в: {SAVED_FILE_PATH}")
+    print(f"Анализ завершен. Отчет сохранен в: {get_saved_file_path()}")
 
 
 def replace_path_simple(playlist_path: str, new_path: str) -> None:
@@ -96,7 +96,7 @@ def replace_path_simple(playlist_path: str, new_path: str) -> None:
     output_filename = f"{filename_wo_ext}_siedited.xspf"
 
     # Определяем корень проекта
-    playlists_edited_dir = os.path.join(config_manager.exe_dir, "playlists_edited")
+    playlists_edited_dir = get_playlists_edited_dir()
 
     # Создаем путь для сохранения и для вывода
     output_path = os.path.join(playlists_edited_dir, output_filename)
@@ -152,7 +152,7 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
     output_filename = f"{filename_wo_ext}_smedited.xspf"
 
     # Определяем корень проекта
-    playlists_edited_dir = os.path.join(config_manager.exe_dir, "playlists_edited")
+    playlists_edited_dir = get_playlists_edited_dir()
 
     # Создаем путь для сохранения
     output_path = os.path.join(playlists_edited_dir, output_filename)
