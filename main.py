@@ -9,9 +9,11 @@ import sys
 import os
 import time
 import traceback
+import importlib
 
+
+import playlist_analyzer
 from config import *
-from playlist_analyzer import *
 from config_manager import config_manager
 
 
@@ -174,7 +176,7 @@ def main() -> None:
         elif choice == 1:
             print(f"\nВы выбрали пункт {choice} - \"анализ плейлиста\".")
             if os.path.exists(FIRST_PLAY_LIST_PATH):
-                analyze_playlist(FIRST_PLAY_LIST_PATH)
+                playlist_analyzer.analyze_playlist(FIRST_PLAY_LIST_PATH)
             else:
                 print(f"[X] Файл не найден: {FIRST_PLAY_LIST_PATH}")
                 print("   Используйте пункт 0 для настройки правильного пути")
@@ -183,7 +185,7 @@ def main() -> None:
             print(f"\nВы выбрали пункт {choice} - \"простую замену пути\".")
             if os.path.exists(FIRST_PLAY_LIST_PATH):
                 print(f"\nИспользуется путь для замены: {NEW_PATH}")
-                replace_path_simple(FIRST_PLAY_LIST_PATH, NEW_PATH)
+                playlist_analyzer.replace_path_simple(FIRST_PLAY_LIST_PATH, NEW_PATH)
             else:
                 print(f"[X] Файл плейлиста не найден: {FIRST_PLAY_LIST_PATH}")
 
@@ -192,7 +194,7 @@ def main() -> None:
             if os.path.exists(FIRST_PLAY_LIST_PATH):
                 if os.path.exists(DIRECTORY_PATH):
                     print(f"\nИспользуется папка для поиска: {DIRECTORY_PATH}")
-                    replace_path_smart(FIRST_PLAY_LIST_PATH, DIRECTORY_PATH, NOT_FOUND_PATH)
+                    playlist_analyzer.replace_path_smart(FIRST_PLAY_LIST_PATH, DIRECTORY_PATH, NOT_FOUND_PATH)
                 else:
                     print(f"[X] Директория для поиска не найдена: {DIRECTORY_PATH}")
                     print("   Используйте пункт 0 для настройки правильного пути")
@@ -202,7 +204,7 @@ def main() -> None:
         elif choice == 4:
             print(f"\nВы выбрали пункт {choice} - \"проверка 2х файлов на различия\".")
             if os.path.exists(FIRST_PLAY_LIST_PATH) and os.path.exists(SECOND_PLAY_LIST_PATH):
-                checkin_xspf_diff(FIRST_PLAY_LIST_PATH, SECOND_PLAY_LIST_PATH, XSPF_DIFF_PATH)
+                playlist_analyzer.checkin_xspf_diff(FIRST_PLAY_LIST_PATH, SECOND_PLAY_LIST_PATH, XSPF_DIFF_PATH)
             else:
                 print("[X] Один или оба файла плейлистов не найдены:")
                 if not os.path.exists(FIRST_PLAY_LIST_PATH):
@@ -212,11 +214,14 @@ def main() -> None:
 
         elif choice == 5:
             print(f"\nВы выбрали пункт {choice} - \"создание нового файла с различиями\".")
-            create_new_file_with_diff(XSPF_DIFF_PATH, DIFF_PLAY_LIST_PATH)
+            playlist_analyzer.create_new_file_with_diff(XSPF_DIFF_PATH, DIFF_PLAY_LIST_PATH)
 
         elif choice == 6:
             print(f"\nВы выбрали пункт {choice} - \"обновление путей из конфигурационного файла\".")
             update_paths_from_config()
+
+            # Принудительно переимпортируем playlist_analyzer для обновления переменных
+            importlib.reload(playlist_analyzer)
             print(f"[✓] Настройки успешно обновлены!")
 
         elif choice == 7:
@@ -225,7 +230,7 @@ def main() -> None:
 
         elif choice == 8:
             print(f"\nВы выбрали пункт {choice} - \"выход из программы\".")
-            goodbye_msg(GOODBYE_MSG)
+            playlist_analyzer.goodbye_msg(GOODBYE_MSG)
 
             # Добавляем ожидание 3 секунды
             print("Программа завершится через 5 секунд...")
