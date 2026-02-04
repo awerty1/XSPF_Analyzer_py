@@ -14,6 +14,7 @@ from collections import defaultdict
 
 from config import *
 from utils import *
+from config_manager import config_manager
 
 
 def analyze_playlist(playlist_path: str) -> None:
@@ -95,7 +96,6 @@ def replace_path_simple(playlist_path: str, new_path: str) -> None:
     output_filename = f"{filename_wo_ext}_siedited.xspf"
 
     # Определяем корень проекта
-    from config_manager import config_manager
     playlists_edited_dir = os.path.join(config_manager.exe_dir, "playlists_edited")
 
     # Создаем путь для сохранения и для вывода
@@ -152,7 +152,6 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
     output_filename = f"{filename_wo_ext}_smedited.xspf"
 
     # Определяем корень проекта
-    from config_manager import config_manager
     playlists_edited_dir = os.path.join(config_manager.exe_dir, "playlists_edited")
 
     # Создаем путь для сохранения

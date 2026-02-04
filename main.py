@@ -8,6 +8,7 @@
 import sys
 import os
 import time
+import traceback
 
 from config import *
 from playlist_analyzer import *
@@ -139,7 +140,6 @@ def show_current_settings() -> None:
 
 def main() -> None:
     """Основная функция программы."""
-    global update_paths_from_config
     print(f"\n")
     print("=" * 20)
     print(" XSPF PLAYLIST TOOL")
@@ -154,7 +154,6 @@ def main() -> None:
         print("Создаю файл с настройками по умолчанию...")
         config_manager.create_default_config()
         config_manager.load_config()
-        from config_example import update_paths_from_config
         update_paths_from_config()
 
     print("\nИспользуйте пункт 0 в меню для редактирования настроек")
@@ -218,7 +217,7 @@ def main() -> None:
         elif choice == 6:
             print(f"\nВы выбрали пункт {choice} - \"обновление путей из конфигурационного файла\".")
             update_paths_from_config()
-            print("[✓] Настройки успешно обновлены!")
+            print(f"[✓] Настройки успешно обновлены!")
 
         elif choice == 7:
             print(f"\nВы выбрали пункт {choice} - \"показать текущие настройки\".")
@@ -244,7 +243,6 @@ if __name__ == "__main__":
         sys.exit(0)
     except Exception as e:
         print(f"\nПроизошла ошибка: {e}")
-        import traceback
 
         traceback.print_exc()
         sys.exit(1)
