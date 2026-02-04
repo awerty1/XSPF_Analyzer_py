@@ -213,6 +213,7 @@ playlists/
 # Локальные конфигурации (никогда не коммитьте!)
 config.py
 secrets.py
+config.ini
 
 # Данные и базы данных
 *.db

@@ -42,6 +42,30 @@ xspf_playlist_tool/
 └── README.md              # Описание проекта
 ```
 
+# PyInstaller
+1. Установите PyInstaller:
+    `pip install pyinstaller`
+2. Создайте main.spec файл в корне проекта
+3. Соберите .exe файл:
+    ```
+    # Для сборки одного файла
+    pyinstaller --onefile main.spec
+    
+    # Или для сборки с отдельной папкой (рекомендуется для отладки)
+    pyinstaller main.spec
+    ```
+4. Если нужна кастомизация сборки:
+    ```
+    # С одной иконкой
+    pyinstaller --onefile --icon=icon.ico main.spec
+    
+    # Без консольного окна (только для GUI приложений)
+    pyinstaller --onefile --noconsole main.spec
+    
+    # С дополнительными параметрами
+    pyinstaller --onefile --add-data "config.py;." --add-data "playlist_analyzer.py;." main.py
+    ```
+5. 
 
 #TODO
 1. Баг разницы если файлов 0(5 режим) +
@@ -65,4 +89,22 @@ broken_links\broken_links.txt (1)
 Файл с различиями: broken_links\xspf_diff.txt
 Файлов только в playlist2.xspf: 0
 Файлов только в playlist.xspf: 0
-12. 
+12. Объединение двух плейлистов (feature)
+13. Добавить spec для PyInstaller +
+14. Показывается дебаг при show_debug_info = no
+15. Добавить 3 секунды перед выходом +
+16. Убрать ? из консоли
+17. Отредактировать длину и ширину =
+18. Если делаем новое сравнение, то создавать новое название исходящего файла +1 если он существует
+19. Количество добавленных треков(статистика) в replace_path_smart
+20. Статистика в analyze_playlist
+21. Статистика в replace_path_simple
+22. Пути вместо надписей yes/no
+    ```
+    auto_create_dirs = C:/Users/lipss/PycharmProjects/XSPF_Analyzer_py/dist/yes
+    [DEBUG normalize_path] Входной путь: 'no'
+    [DEBUG normalize_path] Сделан абсолютным, результат: 'C:/Users/lipss/PycharmProjects/XSPF_Analyzer_py/dist/no'
+    use_relative_paths = C:/Users/lipss/PycharmProjects/XSPF_Analyzer_py/dist/no
+    ```
+23. Вынести goodbye_msg из конфиг файла
+

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
 """
 Основные функции для анализа и редактирования XSPF плейлистов.
 """
@@ -31,7 +32,7 @@ def analyze_playlist(playlist_path: str) -> None:
     min_length = min(len(path.path_to_file) for path in playlist_paths)
 
     # Дополнительные символы для форматирования
-    EXTRA_CHARACTERS = 18
+    EXTRA_CHARACTERS = 5
     len_with_eighteen_max = max_length + EXTRA_CHARACTERS
     len_without_eighteen_max = max_length
     len_with_eighteen_min = min_length // 2 + EXTRA_CHARACTERS
@@ -52,7 +53,8 @@ def analyze_playlist(playlist_path: str) -> None:
         # Проверяем сломанные ссылки
         broken_links = []
         for link in playlist_paths:
-            if not os.path.exists(link.path_to_file):
+            decoded_path = clean_file_path(link.path_to_file)
+            if not os.path.exists(decoded_path):
                 broken_links.append(link.path_to_file)
                 output_file.write(f"{link.path_to_file}\n")
 
@@ -62,7 +64,8 @@ def analyze_playlist(playlist_path: str) -> None:
         # Записываем рабочие ссылки
         working_links = []
         for link in playlist_paths:
-            if os.path.exists(link.path_to_file):
+            decoded_path = clean_file_path(link.path_to_file)
+            if os.path.exists(decoded_path):
                 working_links.append(link.path_to_file)
                 output_file.write(f"{link.path_to_file}\n")
 
@@ -92,10 +95,12 @@ def replace_path_simple(playlist_path: str, new_path: str) -> None:
     output_filename = f"{filename_wo_ext}_siedited.xspf"
 
     # Определяем корень проекта
-    current_file_dir = os.path.dirname(os.path.abspath(__file__))
-    playlists_edited_dir = os.path.join(current_file_dir, "playlists_edited")
+    # current_file_dir = os.path.dirname(os.path.abspath(__file__))
+    # playlists_edited_dir = os.path.join(current_file_dir, "playlists_edited")
+    from config_manager import config_manager
+    playlists_edited_dir = os.path.join(config_manager.exe_dir, "playlists_edited")
 
-    # Создаем путь для сохранения
+    # Создаем путь для сохранения и для вывода
     output_path = os.path.join(playlists_edited_dir, output_filename)
 
     # Создаем директорию если её нет
@@ -149,8 +154,10 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
     output_filename = f"{filename_wo_ext}_smedited.xspf"
 
     # Определяем корень проекта
-    current_file_dir = os.path.dirname(os.path.abspath(__file__))
-    playlists_edited_dir = os.path.join(current_file_dir, "playlists_edited")
+    # current_file_dir = os.path.dirname(os.path.abspath(__file__))
+    # playlists_edited_dir = os.path.join(current_file_dir, "playlists_edited")
+    from config_manager import config_manager
+    playlists_edited_dir = os.path.join(config_manager.exe_dir, "playlists_edited")
 
     # Создаем путь для сохранения
     output_path = os.path.join(playlists_edited_dir, output_filename)
@@ -252,7 +259,7 @@ def checkin_xspf_diff(playlist_path1: str, playlist_path2: str, diff_output_path
     playlist2 = read_playlist(playlist_path2)
 
     if not playlist1 or not playlist2:
-        print("❌ Ошибка при чтении плейлистов.")
+        print("[X] Ошибка при чтении плейлистов.")
         return
 
     # Получаем пути в виде строк
@@ -289,7 +296,7 @@ def checkin_xspf_diff(playlist_path1: str, playlist_path2: str, diff_output_path
             diff_file.write(f"Уникальных в {playlist2_filename}: {len(diff1)}\n")
             diff_file.write(f"Уникальных в {playlist1_filename}: {len(diff2)}\n")
 
-    print(f"✅ Сравнение завершено.")
+    print(f"[✓] Сравнение завершено.")
     print(f"   Файл с различиями: {diff_output_path}")
     print(f"   Всего различий: {len(all_diffs)}")
     if diff1:
@@ -307,7 +314,7 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
     try:
         # Проверяем существует ли файл
         if not os.path.exists(diff_file_path):
-            print(f"❌ Файл не найден: {diff_file_path}")
+            print(f"[X] Файл не найден: {diff_file_path}")
             print(f"   Сначала выполните пункт 4 (сравнение плейлистов).")
             return
 
@@ -339,7 +346,7 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
                 file_paths.append(path)
 
         if not file_paths:
-            print(f"⚠️  В файле различий не найдено путей к файлам.")
+            print(f"[!]  В файле различий не найдено путей к файлам.")
             print(f"   Проверьте содержимое файла: {diff_file_path}")
 
             # Покажем что в файле
@@ -359,14 +366,14 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
 
             write_xspf_footer(xspf_file, len(file_paths))
 
-        print(f"✅ Создание плейлиста из разницы завершено.")
+        print(f"[✓] Создание плейлиста из разницы завершено.")
         print(f"   Новый плейлист: {output_playlist_path}")
         print(f"   Добавлено треков: {len(file_paths)}")
 
     except FileNotFoundError:
-        print(f"❌ Файл не найден: {diff_file_path}")
+        print(f"[X] Файл не найден: {diff_file_path}")
     except Exception as e:
-        print(f"❌ Ошибка при создании плейлиста из разницы: {e}")
+        print(f"[X] Ошибка при создании плейлиста из разницы: {e}")
 
 
 def goodbye_msg(message: str) -> None:
