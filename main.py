@@ -136,31 +136,6 @@ def show_current_settings() -> None:
 
     input("\nНажмите Enter для продолжения...")
 
-    # print(f"\n[ПУТИ]")
-    # print(f"Основной плейлист: {FIRST_PLAY_LIST_PATH}")
-    # print(f"  Существует: {'✅ Да' if os.path.exists(FIRST_PLAY_LIST_PATH) else '❌ Нет'}")
-    # print(f"Второй плейлист: {SECOND_PLAY_LIST_PATH}")
-    # print(f"  Существует: {'✅ Да' if os.path.exists(SECOND_PLAY_LIST_PATH) else '❌ Нет'}")
-    # print(f"Плейлист разницы: {DIFF_PLAY_LIST_PATH}")
-    # print(f"Путь для простой замены: {NEW_PATH}")
-    # print(f"Директория для умного поиска: {DIRECTORY_PATH}")
-    # print(f"  Существует: {'✅ Да' if os.path.exists(DIRECTORY_PATH) else '❌ Нет'}")
-    #
-    # print(f"\n[ФАЙЛЫ ОТЧЕТОВ]")
-    # print(f"Отчет о сломанных ссылках: {SAVED_FILE_PATH}")
-    # print(f"Файл различий: {XSPF_DIFF_PATH}")
-    # print(f"Файл ненайденных файлов: {NOT_FOUND_PATH}")
-    #
-    # print(f"\n[ДИРЕКТОРИИ]")
-    # print(f"Плейлисты: {PLAYLISTS_DIR}")
-    # print(f"  Существует: {'✅ Да' if os.path.exists(PLAYLISTS_DIR) else '❌ Нет'}")
-    # print(f"Отредактированные плейлисты: {PLAYLISTS_EDITED_DIR}")
-    # print(f"  Существует: {'✅ Да' if os.path.exists(PLAYLISTS_EDITED_DIR) else '❌ Нет'}")
-    # print(f"Сломанные ссылки: {BROKEN_LINKS_DIR}")
-    # print(f"  Существует: {'✅ Да' if os.path.exists(BROKEN_LINKS_DIR) else '❌ Нет'}")
-    #
-    # input("\nНажмите Enter для продолжения...")
-
 
 def main() -> None:
     """Основная функция программы."""

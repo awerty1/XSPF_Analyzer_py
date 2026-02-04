@@ -70,35 +70,6 @@ class ConfigManager:
             }
         }
 
-    # def normalize_path(self, path: str) -> str:
-    #     """Нормализует путь: делает абсолютным относительно exe директории."""
-    #     if not path or not isinstance(path, str):
-    #         return path or ''
-    #
-    #     # Убираем лишние пробелы
-    #     path = path.strip()
-    #
-    #     # Если путь уже абсолютный, нормализуем и возвращаем
-    #     if os.path.isabs(path):
-    #         normalized = os.path.normpath(path)
-    #         return normalized.replace('\\', '/')
-    #
-    #     # Если путь содержит переменные окружения Windows (%VAR%)
-    #     if '%' in path:
-    #         # Пытаемся расширить переменные окружения
-    #         try:
-    #             expanded = os.path.expandvars(path)
-    #             if expanded != path:  # Если переменные были расширены
-    #                 if os.path.isabs(expanded):
-    #                     normalized = os.path.normpath(expanded)
-    #                     return normalized.replace('\\', '/')
-    #         except:
-    #             pass
-    #
-    #     # Делаем путь абсолютным относительно директории exe
-    #     abs_path = os.path.join(self.exe_dir, path)
-    #     normalized = os.path.normpath(abs_path)
-    #     return normalized.replace('\\', '/')
     def normalize_path(self, path: str) -> str:
         """Нормализует путь: делает абсолютным относительно exe директории."""
         if not path or not isinstance(path, str):
@@ -107,15 +78,9 @@ class ConfigManager:
         # Убираем лишние пробелы
         path = path.strip()
 
-        # ДОБАВИМ ОТЛАДКУ
-        print(f"[DEBUG normalize_path] Входной путь: '{path}'")
-
         # Если путь уже абсолютный, нормализуем и возвращаем
         if os.path.isabs(path):
             normalized = os.path.normpath(path)
-            #result = normalized.replace('\\', '/')
-            print(f"[DEBUG normalize_path] Абсолютный путь, результат: '{normalized}'")
-            #return result
             return normalized
 
         # Если путь содержит переменные окружения Windows (%VAR%)
@@ -124,12 +89,8 @@ class ConfigManager:
             try:
                 expanded = os.path.expandvars(path)
                 if expanded != path:  # Если переменные были расширены
-                    print(f"[DEBUG normalize_path] Расширены переменные: '{path}' -> '{expanded}'")
                     if os.path.isabs(expanded):
                         normalized = os.path.normpath(expanded)
-                        #result = normalized.replace('\\', '/')
-                        print(f"[DEBUG normalize_path] После расширения, результат: '{normalized}'")
-                        # return result
                         return normalized
             except:
                 pass
@@ -139,7 +100,6 @@ class ConfigManager:
         normalized = os.path.normpath(abs_path)
         result = normalized.replace('\\', '/')
 
-        print(f"[DEBUG normalize_path] Сделан абсолютным, результат: '{result}'")
         return result
 
     def denormalize_path(self, path: str) -> str:
@@ -165,49 +125,15 @@ class ConfigManager:
             # Может возникнуть на Windows при разных дисках
             return path.replace('\\', '/')
 
-    # def get_path(self, section: str, option: str) -> str:
-    #     """Получает путь из конфигурации и нормализует его."""
-    #     try:
-    #         # Получаем значение из конфига
-    #         raw_value = self.config.get(section, option)
-    #
-    #         # Получаем настройку использования относительных путей
-    #         use_relative = self.config.getboolean('SETTINGS', 'use_relative_paths', fallback=False)
-    #
-    #         if use_relative:
-    #             # Если используем относительные пути, просто очищаем
-    #             return raw_value.replace('\\', '/').strip()
-    #         else:
-    #             # Иначе нормализуем (делаем абсолютным)
-    #             return self.normalize_path(raw_value)
-    #
-    #     except (configparser.NoSectionError, configparser.NoOptionError):
-    #         # Если параметр не найден, берем значение по умолчанию
-    #         default_value = self.default_config.get(section, {}).get(option, '')
-    #
-    #         # Проверяем настройку использования относительных путей для значения по умолчанию
-    #         try:
-    #             use_relative = self.config.getboolean('SETTINGS', 'use_relative_paths', fallback=False)
-    #         except:
-    #             use_relative = False
-    #
-    #         if use_relative:
-    #             return self.denormalize_path(default_value)
-    #         else:
-    #             return self.normalize_path(default_value)
     def get_path(self, section: str, option: str) -> str:
         """Получает путь из конфигурации и нормализует его."""
         try:
             # Получаем значение из конфига
             raw_value = self.config.get(section, option)
 
-            # ДОБАВИМ ОТЛАДКУ
-            print(f"[DEBUG] get_path: section='{section}', option='{option}', raw_value='{raw_value}'")
-
             # Если это не путь (булевы значения в SETTINGS), возвращаем как есть
             if section == 'SETTINGS':
                 # Для SETTINGS возвращаем значение без нормализации
-                print(f"[DEBUG] get_path: Это SETTINGS, возвращаю как есть: '{raw_value}'")
                 return raw_value
 
             # Получаем настройку использования относительных путей
@@ -217,24 +143,18 @@ class ConfigManager:
             except:
                 pass
 
-            print(f"[DEBUG] get_path: use_relative={use_relative}")
-
             if use_relative:
                 # Если используем относительные пути, просто очищаем
                 result = raw_value.replace('\\', '/').strip()
-                print(f"[DEBUG] get_path: relative result='{result}'")
                 return result
             else:
                 # Иначе нормализуем (делаем абсолютным)
                 result = self.normalize_path(raw_value)
-                print(f"[DEBUG] get_path: absolute result='{result}'")
                 return result
 
         except (configparser.NoSectionError, configparser.NoOptionError):
             # Если параметр не найден, берем значение по умолчанию
             default_value = self.default_config.get(section, {}).get(option, '')
-
-            print(f"[DEBUG] get_path: Параметр не найден, использую default='{default_value}'")
 
             # Проверяем настройку использования относительных путей для значения по умолчанию
             try:
@@ -272,9 +192,9 @@ class ConfigManager:
 
     def create_default_config(self) -> None:
         """Создает конфигурационный файл с настройками по умолчанию."""
-        print("\n" + "=" * 80)
-        print("СОЗДАНИЕ КОНФИГУРАЦИОННОГО ФАЙЛА")
-        print("=" * 80)
+        print("\n" + "=" * 40)
+        print(" СОЗДАНИЕ КОНФИГУРАЦИОННОГО ФАЙЛА")
+        print("=" * 40)
 
         print(f"\nДиректория программы: {self.exe_dir}")
         print(f"Конфигурационный файл будет создан: {self.config_path}")
@@ -355,7 +275,6 @@ class ConfigManager:
                 if section not in self.config:
                     print(f"[!]  В конфигурационном файле отсутствует секция: [{section}]")
                     # Добавляем недостающие секции со значениями по умолчанию
-                    # self.config[section] = self.default_config.get(section, {})
                     if section in self.default_config:
                         self.config[section] = self.default_config[section].copy()
 
@@ -578,9 +497,9 @@ class ConfigManager:
 
     def show_all_parameters(self, show_absolute: bool = None) -> None:
         """Показывает все параметры конфигурации."""
-        print("\n" + "=" * 80)
-        print("ТЕКУЩАЯ КОНФИГУРАЦИЯ")
-        print("=" * 80)
+        print("\n" + "=" * 40)
+        print(" ТЕКУЩАЯ КОНФИГУРАЦИЯ")
+        print("=" * 40)
 
         # Определяем, показывать ли абсолютные пути
         if show_absolute is None:
