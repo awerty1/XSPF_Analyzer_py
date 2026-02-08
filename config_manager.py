@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Менеджер конфигурации для работы с config.ini файлом.
 """
@@ -22,6 +20,9 @@ def get_exe_dir() -> str:
 
 class ConfigManager:
     """Класс для управления конфигурацией программы."""
+
+    # Определяем ширину заголовка как константу класса или атрибут экземпляра (чаще константа)
+    CONFIG_CREATION_HEADER_WIDTH_60 = 60
 
     def __init__(self, config_path: Optional[str] = None):
         # Определяем директорию exe файла
@@ -192,9 +193,10 @@ class ConfigManager:
 
     def create_default_config(self) -> None:
         """Создает конфигурационный файл с настройками по умолчанию."""
-        print("\n" + "=" * 40)
+        header_width = self.CONFIG_CREATION_HEADER_WIDTH_60
+        print("\n" + "=" * header_width)
         print(" СОЗДАНИЕ КОНФИГУРАЦИОННОГО ФАЙЛА")
-        print("=" * 40)
+        print("=" * header_width)
 
         print(f"\nДиректория программы: {self.exe_dir}")
         print(f"Конфигурационный файл будет создан: {self.config_path}")
@@ -227,9 +229,10 @@ class ConfigManager:
 
     def show_path_help(self) -> None:
         """Показывает справку по формату путей."""
-        print("\n" + "-" * 40)
+        header_width = self.CONFIG_CREATION_HEADER_WIDTH_60
+        print("\n" + "=" * header_width)
         print(" СПРАВКА ПО ФОРМАТУ ПУТЕЙ")
-        print("-" * 40)
+        print("=" * header_width)
 
         print("\nВы можете использовать следующие форматы путей:")
         print("\n1. АБСОЛЮТНЫЕ ПУТИ (рекомендуется):")
@@ -370,11 +373,8 @@ class ConfigManager:
             except Exception as e:
                 print(f"[!]  Не удалось создать директорию {directory}: {e}")
 
-    def edit_config_interactively(self) -> None:
+    def edit_config_interactively(self) -> bool:
         """Интерактивное редактирование конфигурации."""
-        print("\n" + "=" * 40)
-        print(" РЕДАКТИРОВАНИЕ КОНФИГУРАЦИИ")
-        print("=" * 40)
 
         while True:
             print("\nДоступные действия:")
@@ -402,29 +402,30 @@ class ConfigManager:
                 elif action == '6':
                     if self.save_config():
                         print("[✓] Изменения сохранены!")
-                    input("\nНажмите Enter для продолжения...")
-                    break
+                        input("\nНажмите Enter для продолжения...")
+                        return True
+                    else:
+                        continue
                 elif action == '7':
                     print("Изменения не сохранены.")
                     # Перезагружаем конфиг из файла
                     self.load_config()
-                    input("\nНажмите Enter для продолжения...")
-                    break
+                    return False
                 else:
                     print("[X] Неверный выбор. Пожалуйста, выберите от 1 до 7.")
-
             except (KeyboardInterrupt, EOFError):
                 print("\nОтмена редактирования.")
                 self.load_config()  # Перезагружаем из файла
-                break
+                return False
             except Exception as e:
                 print(f"[X] Ошибка: {e}")
 
     def edit_specific_parameter(self) -> None:
         """Изменение конкретного параметра."""
-        print("\n" + "-" * 80)
-        print("ИЗМЕНЕНИЕ ПАРАМЕТРА")
-        print("-" * 80)
+        border_width = self.CONFIG_CREATION_HEADER_WIDTH_60
+        print("\n" + "=" * border_width)
+        print(" ИЗМЕНЕНИЕ ПАРАМЕТРА")
+        print("=" * border_width)
 
         # Показываем доступные секции
         sections = list(self.config.sections())
@@ -497,9 +498,10 @@ class ConfigManager:
 
     def show_all_parameters(self, show_absolute: bool = None) -> None:
         """Показывает все параметры конфигурации."""
-        print("\n" + "=" * 40)
+        header_width = self.CONFIG_CREATION_HEADER_WIDTH_60
+        print("\n" + "=" * header_width)
         print(" ТЕКУЩАЯ КОНФИГУРАЦИЯ")
-        print("=" * 40)
+        print("=" * header_width)
 
         # Определяем, показывать ли абсолютные пути
         if show_absolute is None:
@@ -529,9 +531,10 @@ class ConfigManager:
 
     def restore_defaults(self) -> None:
         """Восстанавливает значения по умолчанию."""
-        print("\n" + "=" * 40)
+        header_width = self.CONFIG_CREATION_HEADER_WIDTH_60
+        print("\n" + "=" * header_width)
         print(" ВОССТАНОВЛЕНИЕ НАСТРОЕК ПО УМОЛЧАНИЮ")
-        print("=" * 40)
+        print("=" * header_width)
 
         confirm = (input(
             "\n[!]  ВНИМАНИЕ: Все ваши настройки будут сброшены к значениям по умолчанию."

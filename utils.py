@@ -1,15 +1,19 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Вспомогательные функции для работы с плейлистами.
 """
 
 import os
 import re
+import time
 import html
 import urllib.parse
 from typing import Tuple, List
 from dataclasses import dataclass
+
+# Константы для оформления и форматирования в utils.py
+STATS_SEPARATOR_CHAR = '='
+STATS_SEPARATOR_LENGTH = 60
+DURATION_FORMAT = ".2f"
 
 
 @dataclass
@@ -122,3 +126,86 @@ def write_xspf_footer(output_file, track_count: int) -> None:
         output_file.write(f'\t\t<vlc:item tid="{j}"/>\n')
     output_file.write('\t</extension>\n')
     output_file.write('</playlist>\n')
+
+
+# Класс для сбора статистики
+class Statistics:
+    """Класс для сбора и отображения статистики."""
+
+    def __init__(self):
+        self.start_time = None
+        self.end_time = None
+        self.total_files = 0
+        self.broken_links = 0
+        self.working_links = 0
+        self.not_found_files = 0
+        self.found_files = 0
+        self.differences_found = 0
+        self.duplicates_found = 0
+        self.operation_name = ""
+
+    def start_operation(self, name: str):
+        """Начать отсчет для операции."""
+        # import time
+        self.operation_name = name
+        self.start_time = time.time()
+
+    def end_operation(self):
+        """Завершить операцию и показать статистику."""
+
+        # Проверяем, что операция была начата
+        if self.start_time is None:
+            print("[!] Ошибка: операция не была начата!")
+            self.reset()
+            return
+
+        self.end_time = time.time()
+
+        try:
+            duration = self.end_time - self.start_time
+
+            separator_line = generate_multiplied_separator_line(STATS_SEPARATOR_CHAR, STATS_SEPARATOR_LENGTH)
+            print(f"\n{separator_line}")
+            print(f"СТАТИСТИКА ОПЕРАЦИИ: {self.operation_name}")
+            print(f"{separator_line}")
+
+            if self.total_files >= 0:
+                print(f"Всего треков: {self.total_files}")
+            if self.broken_links >= 0:
+                percentage = (self.broken_links / self.total_files * 100) if self.total_files > 0 else 0
+                print(f"Сломанных ссылок: {self.broken_links} ({percentage:.1f}%)")
+            if self.working_links >= 0:
+                percentage = (self.working_links / self.total_files * 100) if self.total_files > 0 else 0
+                print(f"Рабочих ссылок: {self.working_links} ({percentage:.1f}%)")
+            if self.not_found_files > 0:
+                percentage = (self.not_found_files / self.total_files * 100) if self.total_files > 0 else 0
+                print(f"Ненайденных файлов: {self.not_found_files} ({percentage:.1f}%)")
+            if self.found_files > 0:
+                percentage = (self.found_files / self.total_files * 100) if self.total_files > 0 else 0
+                print(f"Найденных файлов: {self.found_files} ({percentage:.1f}%)")
+            if self.differences_found > 0:
+                print(f"Найдено различий: {self.differences_found}")
+            if self.duplicates_found > 0:
+                print(f"Найдено дубликатов: {self.duplicates_found}")
+
+            print(f"\nВремя выполнения: {duration:{DURATION_FORMAT}} сек.")
+            print(f"{separator_line}")
+
+        except Exception as e:
+            print(f"[!] Ошибка при выводе статистики: {e}")
+        finally:
+            # Сброс статистики всегда выполняется
+            self.reset()
+
+    def reset(self):
+        """Сбросить статистику."""
+        self.start_time = None
+        self.end_time = None
+        self.total_files = 0
+        self.broken_links = 0
+        self.working_links = 0
+        self.not_found_files = 0
+        self.found_files = 0
+        self.differences_found = 0
+        self.duplicates_found = 0
+        self.operation_name = ""
