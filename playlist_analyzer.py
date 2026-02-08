@@ -16,8 +16,6 @@ from config import *
 from utils import *
 from config_manager import config_manager
 
-# from utils import Statistics
-
 # Глобальная статистика
 stats = Statistics()
 
@@ -50,11 +48,8 @@ def analyze_playlist(playlist_path: str) -> None:
     Анализ сломанных путей до файла.
     Создает отчет в broken_links.txt.
     """
-    # stats = Statistics()
 
     stats.start_operation("Анализ сломанных ссылок")
-    # stats.operation_name = "Анализ сломанных ссылок"
-    # stats.start_time = time.time()
 
     try:
         playlist_paths = read_playlist(playlist_path)
@@ -175,25 +170,6 @@ def analyze_playlist(playlist_path: str) -> None:
         else:
             print(f"\n[✓] СЛОМАННЫХ ССЫЛОК НЕ НАЙДЕНО")
 
-        # Статистика
-        # print(f"\nСТАТИСТИКА:")
-        # print(f"   Всего файлов в плейлисте: {stats.total_files}")
-        #
-        # if stats.total_files > 0:
-        #     broken_percentage = (stats.broken_links / stats.total_files) * 100
-        #     working_percentage = (stats.working_links / stats.total_files) * 100
-        #
-        #     # Текстовая индикация вместо эмодзи
-        #     if broken_percentage == 0:
-        #         broken_status = "[✓]"
-        #     elif broken_percentage < 20:
-        #         broken_status = "[!]"
-        #     else:
-        #         broken_status = "[X]"
-        #
-        #     print(f"   {broken_status} Сломанные ссылки: {stats.broken_links} ({broken_percentage:.1f}%)")
-        #     print(f"   [✓] Рабочих ссылок: {stats.working_links} ({working_percentage:.1f}%)")
-
         # Информация о файле отчета
         print(f"\nОтчет сохранен:")
         report_size = os.path.getsize(report_path) if os.path.exists(report_path) else 0
@@ -208,12 +184,6 @@ def analyze_playlist(playlist_path: str) -> None:
             print(f"   3. Проверьте права доступа к файлам")
 
         print(f"\n{'=' * RESULT_SEPARATOR_WIDTH}")
-
-        # # Время выполнения
-        # stats.end_time = time.time()
-        # duration = stats.end_time - stats.start_time
-        # print(f"\nВремя выполнения: {duration:.2f} секунд")
-        # print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
         stats.end_operation()
 
     except FileNotFoundError as e:
@@ -364,14 +334,11 @@ def replace_path_simple(playlist_path: str, new_path: str) -> None:
 
                     # Старый путь
                     print(f"     Старый путь: {old_path_decoded}")
-                    # print(f"       {old_path_decoded}")
 
                     # Новый путь в плейлисте
                     print(f"     Новый путь (в плейлисте): {new_full_path_encoded}")
-                    # print(f"       {new_full_path_encoded}")
 
                     print(f"     Новый путь (декодированный): {new_full_path_decoded}")
-                    # print(f"       {new_full_path_decoded}")
 
             # Вывод результатов
             print(f"\n{'=' * RESULT_SEPARATOR_WIDTH}")
@@ -395,10 +362,6 @@ def replace_path_simple(playlist_path: str, new_path: str) -> None:
             print(f"  • Старые пути: отображаются без file:///")
             print(f"  • Новые пути в плейлисте: сохраняются с file:/// и URL-encoding")
             print(f"  • Новые пути для просмотра: показываются декодированными")
-
-            # duration = time.time() - stats.start_time
-            # print(f"\nВремя выполнения: {duration:.2f} сек.")
-            # print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
 
         else:
             print(f"\n[X] ОШИБКА: Файл не был создан: {display_output_path}")  # Используем отформатированный путь
@@ -425,11 +388,6 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
     Умная замена путей до файла.
     Ищет файлы по имени в указанной директории и поддиректориях.
     """
-    # stats = Statistics()
-
-    # Инициализируем время вручную
-    # stats.operation_name = "Умная замена путей"
-    # stats.start_time = time.time()
     stats.start_operation("Умная замена путей")
 
     try:
@@ -531,21 +489,6 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
         print(f"РЕЗУЛЬТАТЫ УМНОЙ ЗАМЕНЫ")
         print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
 
-        # print(f"\n📊 СТАТИСТИКА:")
-        # print(f"   • Всего треков: {stats.total_files}")
-        #
-        # # Добавляем проверку деления на ноль
-        # if stats.total_files > 0:
-        #     found_percentage = (stats.found_files / stats.total_files) * 100
-        #     not_found_percentage = (stats.not_found_files / stats.total_files) * 100
-        # else:
-        #     found_percentage = 0
-        #     not_found_percentage = 0
-        #
-        # print(f"   • Найдено файлов: {stats.found_files} ({found_percentage:.1f}%)")
-        # print(f"   • Не найдено: {stats.not_found_files} ({not_found_percentage:.1f}%)")
-        # print(f"   • Дубликатов: {duplicates_count}")
-
         if not_found_files:
             print(f"\n⚠  НЕНАЙДЕННЫЕ ФАЙЛЫ ({len(not_found_files)}):")
             for i, nf in enumerate(not_found_files[:MAX_NOT_FOUND_FILES_TO_SHOW], 1):
@@ -566,17 +509,6 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
         print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
 
         stats.duplicates_found = duplicates_count
-
-        # # Завершаем операцию вручную
-        # stats.end_time = time.time()
-        # duration = stats.end_time - stats.start_time
-        #
-        # print(f"\n{'=' * STATS_SEPARATOR_WIDTH}")
-        # print(f"Итоговая статистика:")
-        # print(f"{'=' * STATS_SEPARATOR_WIDTH}")
-        # print(f"Время выполнения: {duration:.2f} сек.")
-        # print(f"Обработано файлов: {len(matches)}")
-        # print(f"{'=' * STATS_SEPARATOR_WIDTH}")
         stats.end_operation()
 
     except FileNotFoundError as e:
@@ -597,12 +529,8 @@ def checkin_xspf_diff(playlist_path1: str, playlist_path2: str, diff_output_path
     """
     Проверка двух XSPF файлов на различия.
     """
-    # global stats
-    # stats = Statistics()
 
     stats.start_operation("Сравнение плейлистов")
-    # stats.operation_name = "Сравнение плейлистов"
-    # stats.start_time = time.time()
 
     try:
         playlist1 = read_playlist(playlist_path1)
@@ -682,12 +610,6 @@ def checkin_xspf_diff(playlist_path1: str, playlist_path2: str, diff_output_path
 
         print(f"\nОтчет сохранен в: {diff_output_path}")
         print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
-
-        # Время выполнения
-        # stats.end_time = time.time()
-        # duration = stats.end_time - stats.start_time
-        # print(f"\nВремя выполнения: {duration:.2f} сек.")
-        # print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
         stats.end_operation()
 
     except FileNotFoundError as e:
@@ -698,7 +620,6 @@ def checkin_xspf_diff(playlist_path1: str, playlist_path2: str, diff_output_path
         stats.end_operation()
     except Exception as e:
         print(f"[X] Ошибка: {e}")
-        # import traceback
         traceback.print_exc()
         stats.end_operation()
 
@@ -707,10 +628,6 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
     """
     Создание нового XSPF файла с файлами из diff файла.
     """
-    # global stats
-    # stats = Statistics()
-    # stats.operation_name = "Создание плейлиста из различий"
-    # stats.start_time = time.time()
     stats.start_operation("Создание плейлиста из различий")
 
     try:
@@ -718,13 +635,6 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
             print(f"[X] Файл не найден: {diff_file_path}")
             print(f"   Сначала выполните пункт 4 (сравнение плейлистов).")
             stats.end_operation()
-            # if stats.start_time:
-            #     # Вывод статистики при ошибке (опционально)
-            #     duration = time.time() - stats.start_time
-            #     print(f"{'=' * STATS_SEPARATOR_WIDTH}")
-            #     print(f"СТАТИСТИКА ОПЕРАЦИИ: {stats.operation_name} (ЗАВЕРШЕНО С ОШИБКОЙ)")
-            #     print(f"Время выполнения: {duration:.2f} сек.")
-            #     print(f"{'=' * STATS_SEPARATOR_WIDTH}")
             return
 
         with open(diff_file_path, 'r', encoding='utf-8') as diff_file:
@@ -830,18 +740,10 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
         print(f"   Убедитесь, что у вас есть права на запись в директорию.")
     except Exception as e:
         print(f"[X] Ошибка при создании плейлиста из разницы: {e}")
-        # import traceback
         traceback.print_exc()
     finally:
         # Всегда завершаем операцию
         stats.end_operation()
-        # if stats.start_time:  # Убедимся, что время начала было установлено
-        #     duration = time.time() - stats.start_time
-        #     print(f"{'=' * STATS_SEPARATOR_WIDTH}")
-        #     print(f"СТАТИСТИКА ОПЕРАЦИИ: {stats.operation_name}")
-        #     print(f"Всего файлов: {stats.total_files}")
-        #     print(f"Время выполнения: {duration:.2f} сек.")
-        #     print(f"{'=' * STATS_SEPARATOR_WIDTH}")
 
 
 def goodbye_msg(message: str) -> None:
