@@ -93,7 +93,7 @@ class ConfigManager:
                     if os.path.isabs(expanded):
                         normalized = os.path.normpath(expanded)
                         return normalized
-            except:
+            except (TypeError, OSError):
                 pass
 
         # Делаем путь абсолютным относительно директории exe
@@ -141,7 +141,7 @@ class ConfigManager:
             use_relative = False
             try:
                 use_relative = self.config.getboolean('SETTINGS', 'use_relative_paths', fallback=False)
-            except:
+            except ValueError:
                 pass
 
             if use_relative:
@@ -160,7 +160,7 @@ class ConfigManager:
             # Проверяем настройку использования относительных путей для значения по умолчанию
             try:
                 use_relative = self.config.getboolean('SETTINGS', 'use_relative_paths', fallback=False)
-            except:
+            except ValueError:
                 use_relative = False
 
             if section == 'SETTINGS':
@@ -179,7 +179,7 @@ class ConfigManager:
         if make_relative is None:
             try:
                 make_relative = self.config.getboolean('SETTINGS', 'use_relative_paths', fallback=False)
-            except:
+            except ValueError:
                 make_relative = False
 
         # Преобразуем значение для сохранения
@@ -286,7 +286,7 @@ class ConfigManager:
                 if self.config.getboolean('SETTINGS', 'show_debug_info', fallback=False):
                     print(f"[✓] Конфигурация загружена из: {self.config_path}")
                     print(f"   Директория программы: {self.exe_dir}")
-            except:
+            except ValueError:
                 pass
 
             return True
@@ -315,7 +315,7 @@ class ConfigManager:
             try:
                 if self.config.getboolean('SETTINGS', 'show_debug_info', fallback=False):
                     print(f"[✓] Конфигурация сохранена в: {self.config_path}")
-            except:
+            except ValueError:
                 pass
 
             return True
@@ -330,7 +330,7 @@ class ConfigManager:
             auto_create = self.config.getboolean('SETTINGS', 'auto_create_dirs', fallback=True)
             if not auto_create:
                 return
-        except:
+        except ValueError:
             pass
 
         # Список директорий для создания
@@ -368,7 +368,7 @@ class ConfigManager:
                     try:
                         if self.config.getboolean('SETTINGS', 'show_debug_info', fallback=False):
                             print(f"[MKDIR] Создана директория: {directory}")
-                    except:
+                    except ValueError:
                         pass
             except Exception as e:
                 print(f"[!]  Не удалось создать директорию {directory}: {e}")
@@ -507,7 +507,7 @@ class ConfigManager:
         if show_absolute is None:
             try:
                 show_absolute = not self.config.getboolean('SETTINGS', 'use_relative_paths', fallback=False)
-            except:
+            except ValueError:
                 show_absolute = True
 
         print(f"\nДиректория программы: {self.exe_dir}")
@@ -585,7 +585,7 @@ class ConfigManager:
             path = self.get_path(section, option)
             exists = os.path.exists(path)
             return exists, path
-        except:
+        except (configparser.NoSectionError, configparser.NoOptionError, ValueError, TypeError, OSError):
             return False, ''
 
     def reload_config(self) -> bool:
