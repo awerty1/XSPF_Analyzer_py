@@ -10,10 +10,7 @@ import urllib.parse
 from typing import Tuple, List
 from dataclasses import dataclass
 
-# Константы для оформления и форматирования в utils.py
-STATS_SEPARATOR_CHAR = '='
-STATS_SEPARATOR_LENGTH = 60
-DURATION_FORMAT = ".2f"
+import styling_constants as sc
 
 
 @dataclass
@@ -164,7 +161,7 @@ class Statistics:
         try:
             duration = self.end_time - self.start_time
 
-            separator_line = generate_multiplied_separator_line(STATS_SEPARATOR_CHAR, STATS_SEPARATOR_LENGTH)
+            separator_line = generate_multiplied_separator_line(sc.STATS_SEPARATOR_CHAR, sc.STATS_SEPARATOR_LENGTH)
             print(f"\n{separator_line}")
             print(f"СТАТИСТИКА ОПЕРАЦИИ: {self.operation_name}")
             print(f"{separator_line}")
@@ -188,7 +185,7 @@ class Statistics:
             if self.duplicates_found > 0:
                 print(f"Найдено дубликатов: {self.duplicates_found}")
 
-            print(f"\nВремя выполнения: {duration:{DURATION_FORMAT}} сек.")
+            print(f"\nВремя выполнения: {duration:{sc.DURATION_FORMAT}} сек.")
             print(f"{separator_line}")
 
         except Exception as e:

@@ -2,40 +2,22 @@
 Основные функции для анализа и редактирования XSPF плейлистов.
 """
 
-import os
-import re
-import time
 import shutil
 import datetime
 import traceback
 import urllib.parse
-from typing import List, Dict, Tuple, Optional
 from collections import defaultdict
 
 from config import *
 from utils import *
-from config_manager import config_manager
+import styling_constants as sc
 
 # Глобальная статистика
 stats = Statistics()
 
-# Константы для оформления и поведения в этом модуле
-MAX_CONSOLE_WIDTH = 120
-DEFAULT_CONSOLE_WIDTH_IF_FAILED = 80
-REPORT_HEADER_WIDTH = 80
-PROGRESS_BAR_LENGTH = 50
-STATS_SEPARATOR_WIDTH = 60
-RESULT_SEPARATOR_WIDTH = 60
-MAX_NOT_FOUND_FILES_TO_SHOW = 10
-ANALYSIS_PROGRESS_UPDATE_INTERVAL = 5  # Каждые N файлов обновлять прогресс
-MAX_BROKEN_LINKS_TO_SHOW_FULL = 5
-SMART_REPLACE_PROGRESS_UPDATE_INTERVAL = 5  # Может отличаться от анализа
-MAX_REPLACEMENT_EXAMPLES = 3
-NUMBER_OF_TRACKS_TO_SHOW = 5
-
 
 def print_progress_bar(iteration: int, total: int, prefix: str = '',
-                       suffix: str = '', length: int = PROGRESS_BAR_LENGTH, fill: str = '█'):
+                       suffix: str = '', length: int = sc.PROGRESS_BAR_LENGTH, fill: str = '█'):
     """Печатает прогресс-бар."""
     percent = "{0:.1f}".format(100 * (iteration / float(total)))
     filled_length = int(length * iteration // total)
@@ -68,9 +50,9 @@ def analyze_playlist(playlist_path: str) -> None:
         # Определяем ширину консоли для форматирования
         try:
             console_width = shutil.get_terminal_size().columns - 10  # Отступы
-            console_width = min(console_width, MAX_CONSOLE_WIDTH)  # Максимальная ширина
-        except:
-            console_width = DEFAULT_CONSOLE_WIDTH_IF_FAILED  # Стандартная ширина по умолчанию
+            console_width = min(console_width, sc.MAX_CONSOLE_WIDTH)  # Максимальная ширина
+        except (OSError, ValueError):
+            console_width = sc.DEFAULT_CONSOLE_WIDTH_IF_FAILED  # Стандартная ширина по умолчанию
 
         broken_links = []
         working_links = []
@@ -88,7 +70,7 @@ def analyze_playlist(playlist_path: str) -> None:
                 broken_links.append(link)
 
             # Показываем прогресс
-            if i % ANALYSIS_PROGRESS_UPDATE_INTERVAL == 0 or i == len(playlist_paths) - 1:
+            if i % sc.ANALYSIS_PROGRESS_UPDATE_INTERVAL == 0 or i == len(playlist_paths) - 1:
                 print_progress_bar(i + 1, len(playlist_paths),
                                    prefix='Проверка ссылок:',
                                    suffix=f'{i + 1}/{len(playlist_paths)}')
@@ -107,7 +89,7 @@ def analyze_playlist(playlist_path: str) -> None:
             output_file.write(f"Всего файлов: {stats.total_files}\n")
             output_file.write(f"Рабочих ссылок: {stats.working_links}\n")
             output_file.write(f"Сломанных ссылок: {stats.broken_links}\n")
-            output_file.write("=" * REPORT_HEADER_WIDTH + "\n\n")
+            output_file.write("=" * sc.REPORT_HEADER_WIDTH + "\n\n")
 
             if broken_links:
                 output_file.write(f"СЛОМАННЫЕ ССЫЛКИ ({len(broken_links)}):\n\n")
@@ -117,23 +99,23 @@ def analyze_playlist(playlist_path: str) -> None:
                     output_file.write(f"{i:3d}. {clean_path}\n")
 
             if working_links:
-                output_file.write(f"\n{'=' * REPORT_HEADER_WIDTH}\n\n")
+                output_file.write(f"\n{'=' * sc.REPORT_HEADER_WIDTH}\n\n")
                 output_file.write(f"РАБОЧИЕ ССЫЛКИ ({len(working_links)}):\n\n")
                 for i, link in enumerate(working_links, 1):
                     clean_path = clean_file_path(link.path_to_file)
                     output_file.write(f"{i:3d}. {clean_path}\n")
 
         # Вывод результатов в консоль
-        print(f"\n{'=' * RESULT_SEPARATOR_WIDTH}")
+        print(f"\n{'=' * sc.RESULT_SEPARATOR_WIDTH}")
         print(f"РЕЗУЛЬТАТЫ АНАЛИЗА: {playlist_filename}")
-        print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
+        print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")
 
         # Отображение сломанных ссылок
         if broken_links:
             print(f"\n[!] СЛОМАННЫЕ ССЫЛКИ ({len(broken_links)}):")
 
             # Определяем, сколько ссылок показывать полностью
-            links_to_show = min(len(broken_links), MAX_BROKEN_LINKS_TO_SHOW_FULL)
+            links_to_show = min(len(broken_links), sc.MAX_BROKEN_LINKS_TO_SHOW_FULL)
 
             for i, link in enumerate(broken_links[:links_to_show], 1):
                 # Декодируем путь
@@ -183,7 +165,7 @@ def analyze_playlist(playlist_path: str) -> None:
             print(f"   2. Используйте 'Умную замену путей' (пункт 3 в меню)")
             print(f"   3. Проверьте права доступа к файлам")
 
-        print(f"\n{'=' * RESULT_SEPARATOR_WIDTH}")
+        print(f"\n{'=' * sc.RESULT_SEPARATOR_WIDTH}")
         stats.end_operation()
 
     except FileNotFoundError as e:
@@ -247,8 +229,8 @@ def replace_path_simple(playlist_path: str, new_path: str) -> None:
         # URL-кодируем путь один раз
         encoded_base_path = urllib.parse.quote(normalized_new_path, safe='/:')
 
-        def replace_location(match):
-            full_path_raw = match.group(1)
+        def replace_location(item_match):
+            full_path_raw = item_match.group(1)
 
             # Удаляем file:/// если есть
             if full_path_raw.startswith('file:///'):
@@ -279,7 +261,7 @@ def replace_path_simple(playlist_path: str, new_path: str) -> None:
             last_pos = match.end()
 
             # Обновляем прогресс каждые 5 треков
-            if i % ANALYSIS_PROGRESS_UPDATE_INTERVAL == 0 or i == len(matches) - 1:
+            if i % sc.ANALYSIS_PROGRESS_UPDATE_INTERVAL == 0 or i == len(matches) - 1:
                 print_progress_bar(i + 1, len(matches),
                                    prefix='Обработка:',
                                    suffix=f'{i + 1}/{len(matches)}')
@@ -303,15 +285,15 @@ def replace_path_simple(playlist_path: str, new_path: str) -> None:
                     print(f"\n[!] Нет треков для отображения примеров.")
                     return
 
-                print(f"{'=' * STATS_SEPARATOR_WIDTH}")
+                print(f"{'=' * sc.STATS_SEPARATOR_WIDTH}")
                 print(f"\nЗАМЕНЕННЫЕ ПУТИ:")
-                print(f"{'=' * STATS_SEPARATOR_WIDTH}")
+                print(f"{'=' * sc.STATS_SEPARATOR_WIDTH}")
 
                 # Находим несколько примеров
-                sample_matches = matches_list[:min(MAX_REPLACEMENT_EXAMPLES, len(matches_list))]
+                sample_matches = matches_list[:min(sc.MAX_REPLACEMENT_EXAMPLES, len(matches_list))]
 
-                for i, match in enumerate(sample_matches, 1):
-                    old_path_raw = match.group(1)  # Сырой путь из плейлиста
+                for ex_i, ex_match in enumerate(sample_matches, 1):
+                    old_path_raw = ex_match.group(1)  # Сырой путь из плейлиста
 
                     # Удаляем file:/// если есть
                     if old_path_raw.startswith('file:///'):
@@ -330,7 +312,7 @@ def replace_path_simple(playlist_path: str, new_path: str) -> None:
                     new_full_path_decoded = f"{base_path_decoded}/{filename_decoded}"
                     new_full_path_encoded = f"file:///{base_path_encoded}/{filename_raw}"
 
-                    print(f"\n  {i}. {filename_decoded}")
+                    print(f"\n  {ex_i}. {filename_decoded}")
 
                     # Старый путь
                     print(f"     Старый путь: {old_path_decoded}")
@@ -341,9 +323,9 @@ def replace_path_simple(playlist_path: str, new_path: str) -> None:
                     print(f"     Новый путь (декодированный): {new_full_path_decoded}")
 
             # Вывод результатов
-            print(f"\n{'=' * RESULT_SEPARATOR_WIDTH}")
+            print(f"\n{'=' * sc.RESULT_SEPARATOR_WIDTH}")
             print(f"РЕЗУЛЬТАТЫ:")
-            print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
+            print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")
 
             print(f"\n[✓] ЗАМЕНА ВЫПОЛНЕНА УСПЕШНО")
             print(f"\nОбработано треков: {len(matches)}")
@@ -414,21 +396,21 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
         print(f"\nИспользуется папка для поиска: {directory_path}")
         print(f"Всего треков для обработки: {stats.total_files}")
 
-        def replace_location_smart(match):
+        def replace_location_smart(location_match):
             nonlocal duplicates_count, found_files, not_found_files
-            location_tag = match.group(0)
-            file_path = match.group(1)
+            location_tag = location_match.group(0)
+            file_path = location_match.group(1)
 
             if '/' in file_path:
-                file_name = file_path.split('/')[-1]
+                inner_file_name = file_path.split('/')[-1]
             else:
-                file_name = file_path
+                inner_file_name = file_path
 
-            file_name = clean_file_path(file_name)
-            found_paths = find_file_in_directory(file_name, directory_path)
+            inner_file_name = clean_file_path(inner_file_name)
+            found_paths = find_file_in_directory(inner_file_name, directory_path)
 
             if found_paths:
-                found_files[file_name].extend(found_paths)
+                found_files[inner_file_name].extend(found_paths)
                 if len(found_paths) > 1:
                     duplicates_count += 1
 
@@ -437,7 +419,7 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
                 stats.found_files += 1
                 return f'<location>file:///{new_path}</location>'
             else:
-                not_found_files.append(f"{directory_path}/{file_name}")
+                not_found_files.append(f"{directory_path}/{inner_file_name}")
                 stats.not_found_files += 1
                 return location_tag
 
@@ -456,7 +438,7 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
                 result_parts.append(replace_location_smart(match))
                 last_pos = match.end()
 
-                if i % SMART_REPLACE_PROGRESS_UPDATE_INTERVAL == 0 or i == len(matches) - 1:
+                if i % sc.SMART_REPLACE_PROGRESS_UPDATE_INTERVAL == 0 or i == len(matches) - 1:
                     print_progress_bar(i + 1, len(matches),
                                        prefix='Поиск файлов:',
                                        suffix=f'{i + 1}/{len(matches)}')
@@ -485,28 +467,28 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
                             nf_file.write(f"  {path}\n")
 
         # Улучшенный вывод результатов
-        print(f"\n{'=' * RESULT_SEPARATOR_WIDTH}")
+        print(f"\n{'=' * sc.RESULT_SEPARATOR_WIDTH}")
         print(f"РЕЗУЛЬТАТЫ УМНОЙ ЗАМЕНЫ")
-        print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
+        print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")
 
         if not_found_files:
             print(f"\n⚠  НЕНАЙДЕННЫЕ ФАЙЛЫ ({len(not_found_files)}):")
-            for i, nf in enumerate(not_found_files[:MAX_NOT_FOUND_FILES_TO_SHOW], 1):
+            for i, nf in enumerate(not_found_files[:sc.MAX_NOT_FOUND_FILES_TO_SHOW], 1):
                 # Извлекаем только имя файла для красоты
                 filename = os.path.basename(nf)
                 # Декодируем URL-encoded символы если есть
                 try:
                     filename = urllib.parse.unquote(filename)
-                except:
+                except ValueError:
                     pass
                 print(f"  {i}. {filename}")
-            if len(not_found_files) > MAX_NOT_FOUND_FILES_TO_SHOW:
-                print(f"  ... и еще {len(not_found_files) - MAX_NOT_FOUND_FILES_TO_SHOW} файлов")
+            if len(not_found_files) > sc.MAX_NOT_FOUND_FILES_TO_SHOW:
+                print(f"  ... и еще {len(not_found_files) - sc.MAX_NOT_FOUND_FILES_TO_SHOW} файлов")
 
         print(f"\n💾 Результаты сохранены:")
         print(f"   • Новый плейлист: {output_path}")
         print(f"   • Отчет: {not_found_path}")
-        print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
+        print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")
 
         stats.duplicates_found = duplicates_count
         stats.end_operation()
@@ -520,7 +502,6 @@ def replace_path_smart(playlist_path: str, directory_path: str, not_found_path: 
         stats.end_operation()
     except Exception as e:
         print(f"[X] Ошибка при умной замене путей: {e}")
-        # import traceback
         traceback.print_exc()
         stats.end_operation()
 
@@ -574,9 +555,9 @@ def checkin_xspf_diff(playlist_path1: str, playlist_path2: str, diff_output_path
                 diff_file.write(f"Общие треки: {len(set(paths1) & set(paths2))}\n")
 
         # Улучшенный вывод
-        print(f"\n{'=' * RESULT_SEPARATOR_WIDTH}")
+        print(f"\n{'=' * sc.RESULT_SEPARATOR_WIDTH}")
         print(f"РЕЗУЛЬТАТЫ СРАВНЕНИЯ")
-        print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
+        print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")
 
         print(f"\nФайлы:")
         print(f"   • {playlist1_filename}: {len(playlist1)} треков")
@@ -609,7 +590,7 @@ def checkin_xspf_diff(playlist_path1: str, playlist_path2: str, diff_output_path
                 print(f"   ... и еще {len(diff1) - 5} треков")
 
         print(f"\nОтчет сохранен в: {diff_output_path}")
-        print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
+        print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")
         stats.end_operation()
 
     except FileNotFoundError as e:
@@ -665,16 +646,16 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
             # Покажем что в файле для отладки
             print(f"\nСодержимое файла различий (первые 10 строк):")
             with open(diff_file_path, 'r', encoding='utf-8') as f:
-                for i, line in enumerate(f.readlines()[:MAX_NOT_FOUND_FILES_TO_SHOW], 1):
+                for i, line in enumerate(f.readlines()[:sc.MAX_NOT_FOUND_FILES_TO_SHOW], 1):
                     print(f"   {i}: {line.strip()}")
 
             if stats.start_time:  # Убедимся, что время начала было установлено
                 duration = time.time() - stats.start_time
-                print(f"{'=' * STATS_SEPARATOR_WIDTH}")
+                print(f"{'=' * sc.STATS_SEPARATOR_WIDTH}")
                 print(f"СТАТИСТИКА ОПЕРАЦИИ: {stats.operation_name}")
                 print(f"Всего файлов: {stats.total_files}")
                 print(f"Время выполнения: {duration:.2f} сек.")
-                print(f"{'=' * STATS_SEPARATOR_WIDTH}")
+                print(f"{'=' * sc.STATS_SEPARATOR_WIDTH}")
             return
 
         # Создаем новый XSPF с прогрессом
@@ -697,9 +678,9 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
         if os.path.exists(output_playlist_path):
             file_size = os.path.getsize(output_playlist_path)
 
-            print(f"\n{'=' * RESULT_SEPARATOR_WIDTH}")
+            print(f"\n{'=' * sc.RESULT_SEPARATOR_WIDTH}")
             print(f"✅ ПЛЕЙЛИСТ УСПЕШНО СОЗДАН")
-            print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
+            print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")
 
             print(f"\n📊 СТАТИСТИКА:")
             print(f"   • Создано треков: {len(file_paths)}")
@@ -709,7 +690,7 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
             # Показываем первые несколько треков
             if len(file_paths) > 0:
                 print(f"\n📋 ПЕРВЫЕ ТРЕКИ:")
-                for i, path in enumerate(file_paths[:NUMBER_OF_TRACKS_TO_SHOW], 1):
+                for i, path in enumerate(file_paths[:sc.NUMBER_OF_TRACKS_TO_SHOW], 1):
                     # Извлекаем имя файла
                     if '/' in path:
                         filename = path.split('/')[-1]
@@ -721,15 +702,15 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
                     # Декодируем URL-encoded символы
                     try:
                         filename = urllib.parse.unquote(filename)
-                    except:
+                    except ValueError:
                         pass
 
                     print(f"   {i}. {filename}")
 
-                if len(file_paths) > NUMBER_OF_TRACKS_TO_SHOW:
-                    print(f"   ... и еще {len(file_paths) - NUMBER_OF_TRACKS_TO_SHOW} треков")
+                if len(file_paths) > sc.NUMBER_OF_TRACKS_TO_SHOW:
+                    print(f"   ... и еще {len(file_paths) - sc.NUMBER_OF_TRACKS_TO_SHOW} треков")
 
-            print(f"\n{'=' * RESULT_SEPARATOR_WIDTH}")
+            print(f"\n{'=' * sc.RESULT_SEPARATOR_WIDTH}")
         else:
             print(f"\n[X] ОШИБКА: Файл не был создан: {output_playlist_path}")
 
@@ -751,9 +732,6 @@ def goodbye_msg(message: str) -> None:
     current_time = datetime.datetime.now()
     formatted_time = current_time.strftime("%Y-%m-%d %H:%M:%S")
 
-    print(f"\n{'=' * RESULT_SEPARATOR_WIDTH}")
-    print(f"ЗАВЕРШЕНИЕ РАБОТЫ")
-    print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
     print(f"\n{message}")
     print(f"Дата и время: {formatted_time}")
-    print(f"{'=' * RESULT_SEPARATOR_WIDTH}")
+    print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")
