@@ -7,8 +7,6 @@
 import datetime
 from typing import List
 
-# import styling_constants as sc
-# from config_manager import config_manager
 from config import *
 
 
@@ -229,7 +227,6 @@ def goodbye_msg(message: str) -> None:
 
     print(f"\n{message}")
     print(f"Дата и время: {formatted_time}")
-    # print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")
     print(color_text("=" * sc.RESULT_SEPARATOR_WIDTH, sc.Color.CYAN + sc.Color.BOLD))
 
 
@@ -331,7 +328,6 @@ def get_user_choice() -> int:
                                                       sc.Color.YELLOW + sc.Color.BOLD)).strip()
 
             if not choice_str:
-                # print(color_text("Пожалуйста, введите число.", sc.Color.RED))
                 show_message("Пожалуйста, введите число.", "error")
                 continue
 
@@ -339,17 +335,14 @@ def get_user_choice() -> int:
             if 0 <= choice <= 8:
                 return choice
             else:
-                # print(color_text("Пожалуйста, введите число от 0 до 8.", sc.Color.RED))
                 show_message("Пожалуйста, введите число от 0 до 8.", "error")
         except ValueError:
-            # print(color_text("Пожалуйста, введите корректное число.", sc.Color.RED))
             show_message("Пожалуйста, введите корректное число.", "error")
 
 
 def show_current_settings() -> None:
     """Показывает текущие настройки программы."""
     print_header()
-
     print_section("ТЕКУЩИЕ НАСТРОЙКИ ПРОГРАММЫ", sc.Color.CYAN)
 
     # Информация о программе
@@ -517,7 +510,6 @@ def show_current_settings() -> None:
 
     print_empty_line()
     input_with_prompt(color_text("Нажмите Enter для продолжения... ", sc.Color.DIM))
-    # input(color_text("Нажмите Enter для продолжения... ", sc.Color.DIM))
 
 
 # --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ДЛЯ ОТЛАДКИ/ИНФОРМАЦИИ ---

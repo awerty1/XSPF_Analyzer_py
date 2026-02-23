@@ -179,10 +179,10 @@ def test_analyze_playlist_all_working(sample_playlist_file, mock_config_paths, c
 
     # Подменяем os.path.exists так, чтобы все пути возвращали True
     # (ВАЖНО: подмена в том месте, где она используется)
-    def always_true_exists(path):
+    def mock_exists_always_true(path):
         return True
 
-    monkeypatch.setattr('os.path.exists', always_true_exists)
+    monkeypatch.setattr('os.path.exists', mock_exists_always_true)
 
     analyze_playlist(str(sample_playlist_file))
 
