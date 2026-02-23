@@ -101,6 +101,22 @@ def main() -> None:
                 create_new_file_with_diff(get_xspf_diff_path(), get_diff_playlist_path())
 
             elif choice == 6:
+                ui.show_operation_header("Объединение плейлистов",
+                                         "Создание нового XSPF файла с уникальными треками")
+                first_playlist_path = get_first_playlist_path()
+                second_playlist_path = get_second_playlist_path()
+                output_playlist_path = get_merged_playlist_path()  # <-- Используем новый путь
+
+                if os.path.exists(first_playlist_path) and os.path.exists(second_playlist_path):
+                    merge_playlists(first_playlist_path, second_playlist_path, output_playlist_path)
+                else:
+                    ui.show_message("Один или оба файла плейлистов не найдены.", "error")
+                    if not os.path.exists(first_playlist_path):
+                        print(f"  • {first_playlist_path}")
+                    if not os.path.exists(second_playlist_path):
+                        print(f"  • {second_playlist_path}")
+
+            elif choice == 7:
                 ui.show_operation_header("Обновление настроек",
                                          "Перезагрузка конфигурации из файла")
                 if update_paths_from_config():
@@ -111,12 +127,12 @@ def main() -> None:
                     ui.show_message("Или проверьте наличие файла config.ini в директории программы.",
                                     "warning")
 
-            elif choice == 7:
+            elif choice == 8:
                 ui.show_operation_header("Просмотр настроек",
                                          "Отображение всех текущих параметров программы")
                 ui.show_current_settings()
 
-            elif choice == 8:
+            elif choice == 9:
                 ui.show_operation_header("Завершение работы", "Выход из программы")
                 ui.goodbye_msg(get_goodbye_msg())
 
@@ -130,7 +146,7 @@ def main() -> None:
                 sys.exit(0)
 
             # Добавляем паузу между операциями
-            if choice != 7:  # Не добавляем паузу после показа настроек
+            if choice != 8:  # Не добавляем паузу после показа настроек
                 ui.print_empty_line()
                 ui.input_with_prompt(ui.color_text("Нажмите Enter для возврата в меню... ", sc.Color.DIM))
 

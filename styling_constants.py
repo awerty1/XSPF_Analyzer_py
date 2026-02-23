@@ -100,6 +100,7 @@ PARAM_DIRECTORY_PATH = 'directory_path'
 PARAM_SAVED_FILE = 'saved_file'
 PARAM_XSPF_DIFF = 'xspf_diff'
 PARAM_NOT_FOUND = 'not_found'
+PARAM_MERGED_PLAYLIST = 'merged_playlist'
 
 # Параметры в секции DIRECTORIES
 PARAM_PLAYLISTS_DIR = 'playlists'

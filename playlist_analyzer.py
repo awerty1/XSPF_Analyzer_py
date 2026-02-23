@@ -726,3 +726,85 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
         # Всегда завершаем операцию
         stats.end_operation()
 
+
+def merge_playlists(playlist_path1: str, playlist_path2: str, output_playlist_path: str) -> None:
+    """
+    Объединяет два XSPF-плейлиста в один, исключая дубликаты по тегу <location>.
+    Сохраняет пути в закодированном формате для корректного воспроизведения.
+    """
+    stats.start_operation("Объединение плейлистов")
+
+    try:
+        # Читаем плейлисты, получая объекты PlaylistPath
+        playlist1_paths = read_playlist(playlist_path1)
+        playlist2_paths = read_playlist(playlist_path2)
+
+        if not playlist1_paths and not playlist2_paths:
+            print("[X] Оба плейлиста пусты или не содержат треков.")
+            stats.end_operation()
+            return
+
+        stats.total_files = len(playlist1_paths) + len(playlist2_paths)
+
+        # Извлекаем декодированные пути и создаем множество для уникальности
+        # clean_file_path уже декодирует, так что можно использовать path_to_file напрямую
+        unique_locations_set = set()
+        all_paths_to_process = playlist1_paths + playlist2_paths
+
+        for path_obj in all_paths_to_process:
+            # clean_file_path декодирует path_to_file (например, из 'file:///C:/path%20to/file.mp3' в 'C:/path
+            # to/file.mp3')
+            decoded_path = clean_file_path(path_obj.path_to_file)
+            # Добавляем декодированный путь в множество для удаления дубликатов
+            unique_locations_set.add(decoded_path)
+
+        unique_locations_list = list(unique_locations_set)
+
+        # Создаем директорию если её нет
+        os.makedirs(os.path.dirname(output_playlist_path), exist_ok=True)
+
+        with open(output_playlist_path, 'w', encoding='utf-8') as output_file:
+            write_xspf_header(output_file)
+
+            # Записываем уникальные треки
+            for i, decoded_location in enumerate(unique_locations_list):
+                # Нормализуем и URL-кодируем путь перед записью
+                # Это делает функция, аналогичная используемой в replace_path_simple
+                normalized_new_path = decoded_location.replace('\\', '/').rstrip('/')  # Нормализуем слэши
+                encoded_location_for_xspf = urllib.parse.quote(normalized_new_path, safe='/:')  # Кодируем
+                # Записываем трек с закодированным путем
+                write_xspf_track(output_file, i, encoded_location_for_xspf)
+
+            write_xspf_footer(output_file, len(unique_locations_list))
+
+        # Улучшенный вывод
+        print(f"\n{'=' * sc.RESULT_SEPARATOR_WIDTH}")
+        print(f"РЕЗУЛЬТАТЫ ОБЪЕДИНЕНИЯ")
+        print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")
+
+        print(f"\nФайлы:")
+        print(f"   • {get_filename(playlist_path1)}: {len(playlist1_paths)} треков")
+        print(f"   • {get_filename(playlist_path2)}: {len(playlist2_paths)} треков")
+        print(f"   • Объединённый плейлист: {len(unique_locations_list)} треков (уникальных)")
+
+        print(f"\n💾 Результаты сохранены:")
+        file_size = os.path.getsize(output_playlist_path) if os.path.exists(output_playlist_path) else 0
+        print(f"   • Новый плейлист: {output_playlist_path}")
+        print(f"   • Размер файла: {file_size:,} байт")
+
+        print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")
+
+        stats.found_files = len(unique_locations_list)  # Используем found_files для общего количества уникальных треков
+        stats.total_files = len(
+            unique_locations_list)  # Используем total_files для количества уникальных путей (опционально)
+
+    except FileNotFoundError as e:
+        print(f"[X] Файл не найден: {e}")
+    except PermissionError as e:
+        print(f"[X] Ошибка доступа: {e}")
+        print(f"   Убедитесь, что у вас есть права на запись в директорию.")
+    except Exception as e:
+        print(f"[X] Ошибка при объединении плейлистов: {e}")
+        traceback.print_exc()
+    finally:
+        stats.end_operation()

@@ -71,6 +71,11 @@ def get_goodbye_msg() -> str:
     """Получить прощальное сообщение."""
     return get_config_value(sc.SECTION_SETTINGS, sc.PARAM_GOODBYE_MSG)
 
+
+def get_merged_playlist_path() -> str:
+    """Получить путь к объединённому плейлисту."""
+    return get_config_value(sc.SECTION_FILES, sc.PARAM_MERGED_PLAYLIST)
+
 # ========== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ДЛЯ СОВМЕСТИМОСТИ ==========
 # Инициализируем при старте программы
 
@@ -87,6 +92,7 @@ PLAYLISTS_DIR = get_playlists_dir()
 PLAYLISTS_EDITED_DIR = get_playlists_edited_dir()
 BROKEN_LINKS_DIR = get_broken_links_dir()
 GOODBYE_MSG = get_goodbye_msg()
+MERGED_PLAYLIST_PATH = get_merged_playlist_path()
 
 
 # ========== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
@@ -95,6 +101,7 @@ def update_paths_from_config() -> bool:
     global FIRST_PLAY_LIST_PATH, SECOND_PLAY_LIST_PATH, DIFF_PLAY_LIST_PATH
     global NEW_PATH, DIRECTORY_PATH, SAVED_FILE_PATH, XSPF_DIFF_PATH, NOT_FOUND_PATH
     global PLAYLISTS_DIR, PLAYLISTS_EDITED_DIR, BROKEN_LINKS_DIR, GOODBYE_MSG
+    global MERGED_PLAYLIST_PATH
 
     line_length = sc.UPDATE_CONFIG_HEADER_WIDTH
     print("\n" + "=" * line_length)
@@ -119,6 +126,7 @@ def update_paths_from_config() -> bool:
         BROKEN_LINKS_DIR = get_broken_links_dir()
 
         GOODBYE_MSG = get_goodbye_msg()
+        MERGED_PLAYLIST_PATH = get_merged_playlist_path()
         print(f"[✓] Конфигурация успешно обновлена!")
         print(f"   new_path: {NEW_PATH}")
         print(f"   directory_path: {DIRECTORY_PATH}")

@@ -62,6 +62,7 @@ class ConfigManager:
                 'saved_file': os.path.join(exe_dir, 'broken_links', 'broken_links.txt'),
                 'xspf_diff': os.path.join(exe_dir, 'broken_links', 'xspf_diff.txt'),
                 'not_found': os.path.join(exe_dir, 'broken_links', 'files_not_found.txt'),
+                'merged_playlist': os.path.join(exe_dir, 'playlists_edited', 'merged_playlist.xspf'),
             },
             'SETTINGS': {
                 'goodbye_msg': 'Вы успешно вышли из программы. Хорошего вам дня!',
