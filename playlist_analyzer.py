@@ -726,12 +726,11 @@ def create_new_file_with_diff(diff_file_path: str, output_playlist_path: str) ->
         # Всегда завершаем операцию
         stats.end_operation()
 
-
-def goodbye_msg(message: str) -> None:
-    """Вывод прощального сообщения с текущей датой и временем."""
-    current_time = datetime.datetime.now()
-    formatted_time = current_time.strftime("%Y-%m-%d %H:%M:%S")
-
-    print(f"\n{message}")
-    print(f"Дата и время: {formatted_time}")
-    print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")
+# def goodbye_msg(message: str) -> None:
+#     """Вывод прощального сообщения с текущей датой и временем."""
+#     current_time = datetime.datetime.now()
+#     formatted_time = current_time.strftime("%Y-%m-%d %H:%M:%S")
+#
+#     print(f"\n{message}")
+#     print(f"Дата и время: {formatted_time}")
+#     print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")

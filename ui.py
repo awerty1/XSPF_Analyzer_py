@@ -1,0 +1,533 @@
+"""
+Модуль для централизованного управления пользовательским интерфейсом (UI)
+в консольном приложении XSPF Playlist Tool.
+Содержит функции для вывода заголовков, сообщений, прогресс-баров и т.д.
+"""
+
+import datetime
+from typing import List
+
+# import styling_constants as sc
+# from config_manager import config_manager
+from config import *
+
+
+# --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
+
+
+def color_text(text: str, color_code: str) -> str:
+    """Добавляет цвет к тексту."""
+    return f"{color_code}{text}{sc.Color.RESET}"
+
+
+def clear_screen():
+    """Очищает экран консоли."""
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+
+# --- ФУНКЦИИ ВЫВОДА ---
+
+def print_header() -> None:
+    """Вывод заголовка программы."""
+    clear_screen()
+
+    print(color_text("=" * sc.PROGRAM_HEADER_WIDTH, sc.Color.CYAN + sc.Color.BOLD))
+    print(color_text("         XSPF PLAYLIST TOOL", sc.Color.CYAN + sc.Color.BOLD))
+    print(color_text("=" * sc.PROGRAM_HEADER_WIDTH, sc.Color.CYAN + sc.Color.BOLD))
+
+    current_time = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    print(color_text(f"Версия: 1.0 | Время: {current_time}", sc.Color.DIM))
+    print(color_text(f"Директория: {config_manager.exe_dir}", sc.Color.DIM))
+    print()
+
+
+def print_section(title: str, color: str = sc.Color.CYAN) -> None:
+    """Печатает секцию с заголовком."""
+    print()
+    print(color_text("=" * sc.PROGRAM_HEADER_WIDTH, color))
+    print(color_text(f"  {title}", color + sc.Color.BOLD))
+    print(color_text("=" * sc.PROGRAM_HEADER_WIDTH, color))
+    print()
+
+
+def print_table(data: List[List[str]], headers: List[str] = None,
+                col_widths: List[int] = None, colors: List[str] = None) -> None:
+    """Печатает таблицу."""
+    if not data:
+        return
+
+    # Определяем ширины колонок
+    if col_widths is None:
+        col_widths = []
+        for i in range(len(data[0])):
+            col_width = max(len(str(row[i])) for row in data)
+            if headers and i < len(headers):
+                col_width = max(col_width, len(headers[i]))
+            col_widths.append(col_width + 2)  # +2 для отступов
+
+    if colors is None:
+        colors = [sc.Color.WHITE] * len(data[0])
+
+    # Заголовок
+    if headers:
+        header_line = "  "
+        for i, header in enumerate(headers):
+            if i < len(col_widths):
+                header_line += color_text(f"{header:<{col_widths[i]}}", sc.Color.CYAN + sc.Color.BOLD)
+        print(header_line)
+
+        separator_line = "  " + "─" * (sum(col_widths) + len(col_widths) - 2)
+        print(color_text(separator_line, sc.Color.DIM))
+
+    # Данные
+    for row in data:
+        row_line = "  "
+        for i, cell in enumerate(row):
+            if i < len(col_widths) and i < len(colors):
+                cell_str = str(cell)
+                if len(cell_str) > col_widths[i] - 2:
+                    cell_str = cell_str[:col_widths[i] - 5] + "..."
+                row_line += color_text(f"{cell_str:<{col_widths[i]}}", colors[i])
+        print(row_line)
+
+
+def print_menu_item(number: str, title: str, description: str = "",
+                    title_color: str = sc.Color.WHITE) -> None:
+    """Печатает пункт меню."""
+    number_text = color_text(f"{number}.", sc.Color.CYAN + sc.Color.BOLD)
+    title_text = color_text(title, title_color)
+
+    if description:
+        print(f"  {number_text} {title_text}")
+        # Перенос описания на следующую строку с отступом
+        desc_lines = description.split('\n')
+        for line in desc_lines:
+            print(color_text(f"      {line}", sc.Color.DIM))
+    else:
+        print(f"  {number_text} {title_text}")
+
+
+def show_operation_header(operation_name: str, description: str = "") -> None:
+    """Показывает заголовок для операции."""
+    print_header()
+    print(color_text("=" * sc.PROGRAM_HEADER_WIDTH, sc.Color.BRIGHT_CYAN + sc.Color.BOLD))
+    print(color_text(f"  ОПЕРАЦИЯ: {operation_name}", sc.Color.BRIGHT_CYAN + sc.Color.BOLD))
+
+    if description:
+        print(color_text(f"  {description}", sc.Color.DIM))
+
+    print(color_text("=" * sc.PROGRAM_HEADER_WIDTH, sc.Color.BRIGHT_CYAN + sc.Color.BOLD))
+    print()
+
+
+def show_operation_result(operation_name: str, result_data: dict) -> None:
+    """Показывает результаты операции."""
+    print()
+    print(color_text("=" * sc.PROGRAM_HEADER_WIDTH, sc.Color.BRIGHT_GREEN + sc.Color.BOLD))
+    print(color_text(f"  РЕЗУЛЬТАТЫ: {operation_name}", sc.Color.BRIGHT_GREEN + sc.Color.BOLD))
+    print(color_text("=" * sc.PROGRAM_HEADER_WIDTH, sc.Color.BRIGHT_GREEN + sc.Color.BOLD))
+
+    # Статистика
+    if 'total' in result_data:
+        print(f"\n{color_text('📊 СТАТИСТИКА:', sc.Color.BOLD)}")
+        print(f"  Всего файлов: {result_data['total']}")
+
+    if 'success' in result_data:
+        success_color = sc.Color.GREEN if result_data['success'] > 0 else sc.Color.YELLOW
+        print(f"  Успешно: {color_text(str(result_data['success']), success_color)}")
+
+    if 'failed' in result_data:
+        if result_data['failed'] > 0:
+            print(f"  Ошибок: {color_text(str(result_data['failed']), sc.Color.RED)}")
+        else:
+            print(f"  Ошибок: {color_text('0', sc.Color.GREEN)}")
+
+    if 'percentage' in result_data:
+        percentage = result_data['percentage']
+        # Используем константы для порогов
+        if percentage >= 80:
+            color = sc.Color.GREEN
+        elif percentage >= 50:
+            color = sc.Color.YELLOW
+        else:
+            color = sc.Color.RED
+        print(f"  Успешность: {color_text(f'{percentage:.1f}%', color)}")
+
+    # Время выполнения
+    if 'time' in result_data:
+        print(f"\n{color_text('⏱️  ВРЕМЯ ВЫПОЛНЕНИЯ:', sc.Color.BOLD)}")
+        print(f"  {result_data['time']:.2f} секунд")
+
+    # Файлы
+    if 'output_file' in result_data:
+        print(f"\n{color_text('💾 РЕЗУЛЬТАТ СОХРАНЕН:', sc.Color.BOLD)}")
+        output_path = result_data['output_file']
+        if len(output_path) > sc.MAX_ITEM_DISPLAY_LENGTH:
+            output_path = "..." + output_path[-sc.MAX_ITEM_DISPLAY_TRUNCATED_LENGTH:]
+        print(f"  {output_path}")
+
+    if 'report_file' in result_data:
+        print(f"{color_text('📄 ОТЧЕТ СОЗДАН:', sc.Color.BOLD)}")
+        report_path = result_data['report_file']
+        if len(report_path) > sc.MAX_ITEM_DISPLAY_LENGTH:
+            report_path = "..." + report_path[-sc.MAX_ITEM_DISPLAY_TRUNCATED_LENGTH:]
+        print(f"  {report_path}")
+
+    # Дополнительная информация
+    if 'info' in result_data:
+        for info_item in result_data['info']:
+            print(f"\n{color_text(info_item['title'] + ':', sc.Color.BOLD)}")
+            if isinstance(info_item['content'], list):
+                for i, item in enumerate(info_item['content'][:sc.MAX_INFO_ITEMS_TO_SHOW], 1):
+                    item_display = str(item)
+                    if len(item_display) > sc.MAX_ITEM_DISPLAY_LENGTH:
+                        item_display = item_display[:sc.MAX_ITEM_DISPLAY_TRUNCATED_LENGTH] + "..."
+                    print(f"  {i}. {item_display}")
+                if len(info_item['content']) > sc.MAX_INFO_ITEMS_TO_SHOW:
+                    print(f"  ... и еще {len(info_item['content']) - sc.MAX_INFO_ITEMS_TO_SHOW} элементов")
+            else:
+                print(f"  {info_item['content']}")
+
+    print()
+    print(color_text("=" * sc.PROGRAM_HEADER_WIDTH, sc.Color.BRIGHT_GREEN + sc.Color.BOLD))
+
+
+def show_message(message: str, msg_type: str = "info") -> None:
+    """Показывает сообщение."""
+    if msg_type == "error":
+        prefix = color_text("✗ ОШИБКА: ", sc.Color.RED + sc.Color.BOLD)
+    elif msg_type == "success":
+        prefix = color_text("✓ УСПЕХ: ", sc.Color.GREEN + sc.Color.BOLD)
+    elif msg_type == "warning":
+        prefix = color_text("⚠ ВНИМАНИЕ: ", sc.Color.YELLOW + sc.Color.BOLD)
+    else:
+        prefix = color_text("ℹ ИНФО: ", sc.Color.CYAN + sc.Color.BOLD)
+
+    print(f"\n{prefix}{message}")
+
+
+def show_progress(current: int, total: int, prefix: str = "", suffix: str = "") -> None:
+    """Показывает прогресс-бар."""
+    bar_length = sc.PROGRESS_BAR_LENGTH
+    filled_length = int(bar_length * current // total)
+    bar = '█' * filled_length + '░' * (bar_length - filled_length)
+    percent = 100 * current / total
+
+    # Очищаем строку
+    sys.stdout.write('\r')
+    sys.stdout.write(f"{prefix} [{bar}] {percent:.1f}% {suffix}")
+    sys.stdout.flush()
+
+    if current == total:
+        print()  # Новая строка после завершения
+
+
+def goodbye_msg(message: str) -> None:
+    """Вывод прощального сообщения с текущей датой и временем."""
+    current_time = datetime.datetime.now()
+    formatted_time = current_time.strftime("%Y-%m-%d %H:%M:%S")
+
+    print(f"\n{message}")
+    print(f"Дата и время: {formatted_time}")
+    # print(f"{'=' * sc.RESULT_SEPARATOR_WIDTH}")
+    print(color_text("=" * sc.RESULT_SEPARATOR_WIDTH, sc.Color.CYAN + sc.Color.BOLD))
+
+
+def print_simple(text: str) -> None:
+    """Печатает простой текст."""
+    print(text)
+
+
+def print_empty_line() -> None:
+    """Печатает пустую строку."""
+    print()
+
+
+def input_with_prompt(prompt: str) -> str:
+    """Выводит приглашение и возвращает ввод пользователя."""
+    return input(prompt)
+
+
+# --- ФУНКЦИИ ИНТЕРАКТИВНОГО ИНТЕРФЕЙСА ---
+
+def display_menu() -> None:
+    """Отображение меню программы."""
+    print_header()
+
+    # Текущие пути
+    print_section("ТЕКУЩИЕ ПУТИ", sc.Color.CYAN)
+
+    paths_data = [
+        ["📁", "Основной плейлист", get_first_playlist_path()],
+        ["📁", "Второй плейлист", get_second_playlist_path()]
+    ]
+
+    for icon, name, path in paths_data:
+        status = color_text("✓", sc.Color.GREEN) if os.path.exists(path) else color_text("✗", sc.Color.RED)
+        path_display = path
+        if len(path_display) > sc.MAX_PATH_DISPLAY_LENGTH:
+            path_display = "..." + path_display[-sc.MAX_PATH_DISPLAY_TRUNCATED_LENGTH:]
+        print(f"  {icon} {color_text(name, sc.Color.CYAN)}: {path_display} {status}")
+
+    # Проверка файлов
+    exists1 = os.path.exists(get_first_playlist_path())
+    exists2 = os.path.exists(get_second_playlist_path())
+
+    if not exists1 or not exists2:
+        print_empty_line()
+        print(color_text("⚠  ВНИМАНИЕ:", sc.Color.YELLOW + sc.Color.BOLD))
+        if not exists1:
+            print(color_text("  • Основной плейлист не найден", sc.Color.YELLOW))
+        if not exists2:
+            print(color_text("  • Второй плейлист не найден", sc.Color.YELLOW))
+        print(color_text("  Используйте пункт 0 для настройки правильного пути", sc.Color.DIM))
+
+    # Меню
+    print_section("МЕНЮ", sc.Color.CYAN)
+
+    menu_items = [
+        ("0", "Редактировать конфигурационный файл",
+         "Изменение всех путей и настроек программы", sc.Color.YELLOW + sc.Color.BOLD),
+        ("1", "Анализ сломанных путей",
+         "Анализирует все сломанные ссылки в плейлисте\n" +
+         "и составляет подробный отчет о неработающих путях", sc.Color.WHITE),
+        ("2", "Простая замена путей",
+         "Заменяет базовый путь до папки для всех файлов\n" +
+         "подходит, когда все файлы находятся в одной директории", sc.Color.WHITE),
+        ("3", "Умная замена путей",
+         "Ищет файлы по названию в указанной директории\n" +
+         "и всех её подпапках, затем обновляет пути", sc.Color.WHITE),
+        ("4", "Сравнение двух плейлистов",
+         "Находит различия между двумя XSPF файлами\n" +
+         "определяет уникальные треки в каждом плейлисте", sc.Color.WHITE),
+        ("5", "Создание плейлиста из различий",
+         "Создает новый XSPF файл на основе найденных различий\n" +
+         "включает только уникальные треки из сравнения", sc.Color.WHITE),
+        ("6", "Обновить настройки из конфига",
+         "Перезагружает настройки из config.ini\n" +
+         "без перезапуска программы", sc.Color.WHITE),
+        ("7", "Показать текущие настройки",
+         "Отображает все текущие пути, директории и файлы\n" +
+         "с проверкой их существования", sc.Color.WHITE),
+        ("8", "Выход из программы",
+         "Завершение работы с сохранением всех изменений", sc.Color.RED + sc.Color.BOLD)
+    ]
+
+    for number, title, description, color in menu_items:
+        if number == "":
+            print_empty_line()  # Пустая строка для разделения
+        else:
+            print_menu_item(number, title, description, color)
+
+    print_empty_line()
+    print(color_text("=" * sc.PROGRAM_HEADER_WIDTH, sc.Color.CYAN + sc.Color.BOLD))
+
+
+def get_user_choice() -> int:
+    """Получение выбора пользователя."""
+    while True:
+        try:
+            choice_str = input_with_prompt(color_text("\nВыберите вариант (0-8): ",
+                                                      sc.Color.YELLOW + sc.Color.BOLD)).strip()
+
+            if not choice_str:
+                # print(color_text("Пожалуйста, введите число.", sc.Color.RED))
+                show_message("Пожалуйста, введите число.", "error")
+                continue
+
+            choice = int(choice_str)
+            if 0 <= choice <= 8:
+                return choice
+            else:
+                # print(color_text("Пожалуйста, введите число от 0 до 8.", sc.Color.RED))
+                show_message("Пожалуйста, введите число от 0 до 8.", "error")
+        except ValueError:
+            # print(color_text("Пожалуйста, введите корректное число.", sc.Color.RED))
+            show_message("Пожалуйста, введите корректное число.", "error")
+
+
+def show_current_settings() -> None:
+    """Показывает текущие настройки программы."""
+    print_header()
+
+    print_section("ТЕКУЩИЕ НАСТРОЙКИ ПРОГРАММЫ", sc.Color.CYAN)
+
+    # Информация о программе
+    print(f"{color_text('•', sc.Color.CYAN)} {color_text('Директория программы:', sc.Color.DIM)}")
+    print(f"  {config_manager.exe_dir}")
+
+    print(f"{color_text('•', sc.Color.CYAN)} {color_text('Конфигурационный файл:', sc.Color.DIM)}")
+    print(f"  {config_manager.config_path}")
+
+    # Функция для печати таблицы с полными путями (внутри show_current_settings)
+    def print_table_with_full_paths(title, headers, data, col_widths):
+        """Печатает таблицу с полными путями (без обрезки)."""
+        print_section(title, sc.Color.CYAN)
+
+        # Рассчитываем максимальные длины
+        max_lengths = [col_widths[i] for i in range(len(headers))]
+
+        # Находим максимальную длину данных в каждой колонке
+        for i in range(len(headers)):
+            for row in data:
+                cell_len = len(str(row[i]))
+                if cell_len > max_lengths[i]:
+                    max_lengths[i] = cell_len
+
+        # Увеличиваем ширину колонок, чтобы вместить данные
+        adjusted_widths = []
+        for i, width in enumerate(col_widths):
+            adjusted_widths.append(max(width, max_lengths[i] + 2))
+
+        table_width = sum(adjusted_widths) + len(adjusted_widths) + 1
+
+        # Верхняя рамка
+        print("┌" + "─" * (table_width - 2) + "┐")
+
+        # Заголовки (центрированные)
+        header_line = "│"
+        for i, header in enumerate(headers):
+            padding = adjusted_widths[i] - len(header)
+            left_pad = padding // 2
+            right_pad = padding - left_pad
+            centered = " " * left_pad + header + " " * right_pad
+            header_line += color_text(centered, sc.Color.CYAN + sc.Color.BOLD) + "│"
+        print(header_line)
+
+        # Разделитель
+        separator = "├"
+        for width in adjusted_widths:
+            separator += "─" * width + "┼"
+        separator = separator[:-1] + "┤"
+        print(separator)
+
+        # Данные (полные пути без обрезки)
+        for row in data:
+            row_line = "│"
+            for i, cell in enumerate(row):
+                cell_text = str(cell)
+
+                # Добавляем цвет
+                if i == 0:  # Первая колонка - названия
+                    colored_cell = color_text(cell_text.ljust(adjusted_widths[i]), sc.Color.WHITE)
+                elif "✓" in cell_text:
+                    colored_cell = color_text(cell_text.ljust(adjusted_widths[i]), sc.Color.GREEN)
+                elif "✗" in cell_text:
+                    colored_cell = color_text(cell_text.ljust(adjusted_widths[i]), sc.Color.RED)
+                elif "?" in cell_text:
+                    colored_cell = color_text(cell_text.ljust(adjusted_widths[i]), sc.Color.YELLOW)
+                elif "−" in cell_text:
+                    colored_cell = color_text(cell_text.ljust(adjusted_widths[i]), sc.Color.DIM)
+                else:
+                    colored_cell = cell_text.ljust(adjusted_widths[i])
+
+                row_line += colored_cell + "│"
+
+            print(row_line)
+
+        # Нижняя рамка
+        print("└" + "─" * (table_width - 2) + "┘")
+
+    # ПУТИ
+    paths_info = [
+        ("Основной плейлист", get_first_playlist_path()),
+        ("Второй плейлист", get_second_playlist_path()),
+        ("Плейлист разницы", get_diff_playlist_path()),
+        ("Путь для замены", get_new_path()),
+        ("Директория поиска", get_directory_path())
+    ]
+
+    paths_data = []
+    for name, path in paths_info:
+        if os.path.exists(path):
+            status = "✓ Существует"
+        elif path and not os.path.exists(path):
+            if "плейлист" in name or "разницы" in name:
+                status = "✗ Не найден"
+            else:
+                status = "? Не проверяется"
+        else:
+            status = "− Не задан"
+
+        path_display = path if path else "(не задан)"
+        paths_data.append([name, path_display, status])
+
+    print_table_with_full_paths("ПУТИ",
+                                ["Параметр", "Путь", "Статус"],
+                                paths_data,
+                                [20, 80, 20])
+
+    # ФАЙЛЫ ОТЧЕТОВ
+    report_files = [
+        ("Отчет о сломанных ссылках", get_saved_file_path()),
+        ("Файл различий", get_xspf_diff_path()),
+        ("Файл ненайденных файлов", get_not_found_path())
+    ]
+
+    reports_data = []
+    for name, path in report_files:
+        path_display = path if path else "(не задан)"
+        reports_data.append([name, path_display])
+
+    print_table_with_full_paths("ФАЙЛЫ ОТЧЕТОВ",
+                                ["Тип отчета", "Путь"],
+                                reports_data,
+                                [30, 90])
+
+    # ДИРЕКТОРИИ
+    directories = [
+        ("Плейлисты", get_playlists_dir()),
+        ("Отред. плейлисты", get_playlists_edited_dir()),
+        ("Сломанные ссылки", get_broken_links_dir())
+    ]
+
+    dirs_data = []
+    for name, path in directories:
+        if os.path.exists(path):
+            status = "✓ Существует"
+        else:
+            status = "✗ Не найдена"
+
+        path_display = path if path else "(не задана)"
+        dirs_data.append([name, path_display, status])
+
+    print_table_with_full_paths("ДИРЕКТОРИИ",
+                                ["Директория", "Путь", "Статус"],
+                                dirs_data,
+                                [20, 80, 20])
+
+    # Статистика
+    print_section("СТАТИСТИКА", sc.Color.CYAN)
+
+    existing_dirs = sum(1 for _, path in directories if os.path.exists(path))
+    existing_files = sum(1 for _, path in paths_info[:2] if os.path.exists(path))
+
+    # Простая таблица для статистики
+    stats_width = sc.STATS_TABLE_WIDTH
+    print("┌" + "─" * (stats_width - 2) + "┐")
+    print("│" + color_text("СТАТИСТИКА".center(stats_width - 2), sc.Color.CYAN + sc.Color.BOLD) + "│")
+    print("├" + "─" * (stats_width - 2) + "┤")
+    print(f"│ {color_text('Директории:', sc.Color.WHITE):<20} {existing_dirs}/{len(directories):<16}       │")
+    print(f"│ {color_text('Плейлисты:', sc.Color.WHITE):<20} {existing_files}/2{'':<15}       │")
+    print("└" + "─" * (stats_width - 2) + "┘")
+
+    if existing_dirs < len(directories):
+        print(color_text("\n⚠  Некоторые директории не существуют", sc.Color.YELLOW))
+        print(color_text("   Они будут созданы при необходимости", sc.Color.DIM))
+
+    print_empty_line()
+    input_with_prompt(color_text("Нажмите Enter для продолжения... ", sc.Color.DIM))
+    # input(color_text("Нажмите Enter для продолжения... ", sc.Color.DIM))
+
+
+# --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ДЛЯ ОТЛАДКИ/ИНФОРМАЦИИ ---
+
+# def print_debug_info(info_dict: dict) -> None:
+#     """
+#     Вспомогательная функция для вывода отладочной информации
+#     (если включена настройка в конфиге).
+#     """
+#     # Псевдокод: проверить настройку show_debug_info в config_manager
+#     # if config_manager.get_setting('SETTINGS', 'show_debug_info'):
+#     #     print(f"\n[DEBUG] {info_dict}")
+#     pass  # Реализация зависит от вашей логики конфига
