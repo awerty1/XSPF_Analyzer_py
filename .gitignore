@@ -214,6 +214,7 @@ playlists/
 !config.py
 secrets.py
 config.ini
+TODO.md
 
 # Данные и базы данных
 *.db

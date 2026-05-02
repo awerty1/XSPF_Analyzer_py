@@ -65,48 +65,6 @@ xspf_playlist_tool/
     # С дополнительными параметрами
     pyinstaller --onefile --add-data "config.py;." --add-data "playlist_analyzer.py;." main.py
     ```
-5. 
-
-#TODO
-1. Баг разницы если файлов 0(5 режим) +
-Вы выбрали пункт 5 - "создание нового файла с различиями".
-Создание плейлиста из разницы завершено.
-Новый плейлист: playlists/diff_playlist.xspf
-Добавлено треков: 0
-2. Файл xspf_diff.txt создается только после выхода из программы +
-broken_links\broken_links.txt (1)
-Новый плейлист: playlists\playlists_edited\playlist_siedited.xspf (3)
-3. Не работает сравнение 2х плейлистов(4), хотя там разные размеры файлов +
-4. Если неправильно указать путь в NEW_PATH = "Q:\Films\FF\NEW\ (слеши в другую сторону)
-5. В 1ом пункте нужна статистика и count (feature)
-6. Во 2ом пункте папка не playlist_edited, а playlists/playlist_edited +
-7. Не ставит %20 если в названии папки есть пробел /text example/ +
-8. В 3ем пункте не находит файл, т.к. в названии остается символ "#39;s" +
-9. В 3ем пункте находит одинаковые файлы в files_not_found.txt +
-10. playlists_edited сохраняются в playlist/playlists_edited +
-11. Вы выбрали пункт 4 - "проверка 2х файлов на различия". (создание файла xspf_diff.txt при отсутствии разницы) +
-Сравнение завершено.
-Файл с различиями: broken_links\xspf_diff.txt
-Файлов только в playlist2.xspf: 0
-Файлов только в playlist.xspf: 0
-12. Объединение двух плейлистов (feature)
-13. Добавить spec для PyInstaller +
-14. Не показывается дебаг при show_debug_info = no
-15. Добавить 3 секунды перед выходом +
-16. Убрать ? из консоли
-17. Отредактировать длину и ширину =
-18. Если делаем новое сравнение, то создавать новое название исходящего файла +1 если он существует
-19. Количество добавленных треков(статистика) в replace_path_smart
-20. Статистика в analyze_playlist
-21. Статистика в replace_path_simple
-22. Пути вместо надписей yes/no
-    ```
-    auto_create_dirs = C:/Users/lipss/PycharmProjects/XSPF_Analyzer_py/dist/yes
-    [DEBUG normalize_path] Входной путь: 'no'
-    [DEBUG normalize_path] Сделан абсолютным, результат: 'C:/Users/lipss/PycharmProjects/XSPF_Analyzer_py/dist/no'
-    use_relative_paths = C:/Users/lipss/PycharmProjects/XSPF_Analyzer_py/dist/no
-    ```
-23. Вынести goodbye_msg из конфиг файла
 
 
 # RU version
